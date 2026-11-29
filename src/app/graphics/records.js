@@ -19,7 +19,8 @@ function words(id) {
 
 function open(title, list) {
 	E.trigger('hold');
-	openRecord(document.getElementById('gameContainer'), title, list, G.getText('CLOSE'), function() {
+	// Over everything, the menu they are opened from too; closing them goes back to it
+	openRecord(document.body, title, list, G.getText('CLOSE'), function() {
 		E.trigger('letGo');
 	});
 }

@@ -1,12 +1,14 @@
 import E from './eventmanager.js';
 import GameBoard from './gameboard.js';
 import Graphics from './graphics/graphics.js';
+import Settings from './graphics/settings.js';
 
 // Hints for a player who has stopped: after a while without a move, the board points
 // one out, its two tiles nudging towards each other (src/core/board.ts picks the move
 // that clears the most). Only while the player could move: not while a chain plays
-// out, day turns to night or the game waits on a choice. A press on the board or a
-// move takes the hint away and starts the wait over.
+// out, day turns to night or the game waits on a choice, and not at all once they
+// are turned off in the settings. A press on the board or a move takes the hint away
+// and starts the wait over.
 
 var IDLE_MS = 10000;
 var CHECK_MS = 250;
@@ -41,7 +43,7 @@ function again() {
 }
 
 function check() {
-	if(canMove == null || !canMove()) {
+	if(canMove == null || !canMove() || !Settings.get('idleHints')) {
 		rest();
 		return;
 	}

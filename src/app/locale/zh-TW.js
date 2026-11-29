@@ -123,6 +123,16 @@ export default {
 	BESTIARY_STATS: '生命 {0}・每擊 {1}',
 	BESTIARY_BOSS: '生命 {0}',
 	CLOSE: '關閉',
+	// The settings, opened from the menu (src/app/graphics/settings.js)
+	SETTINGS: '設定',
+	SETTINGS_OPEN: '遊戲設定',
+	SETTINGS_TITLE: '設定',
+	ON: '開',
+	OFF: '關',
+	SETTING_IDLE_HINTS: '閒置提示',
+	SETTING_IDLE_HINTS_NOTE: '一陣子沒動作時，盤面會指出可以走的一步。',
+	SETTING_MOUSE_TIPS: '滑鼠提示',
+	SETTING_MOUSE_TIPS_NOTE: '滑鼠停在東西上，就會說明那是什麼。',
 	// The dusk choice
 	OMEN: '今晚的預兆：{0}',
 	OMEN_NAMES: {

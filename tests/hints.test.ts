@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EventManager from '../src/app/eventmanager.js';
 import GameBoard from '../src/app/gameboard.js';
 import Graphics from '../src/app/graphics/graphics.js';
+import Settings from '../src/app/graphics/settings.js';
 import Hints from '../src/app/hints.js';
 
 describe('hints for a player who has stopped', () => {
@@ -68,6 +69,21 @@ describe('hints for a player who has stopped', () => {
 		EventManager.trigger('drawEffect', [{ row: 5, column: 0, effectType: 'shadowBind' }]);
 		expect(drawn[2]).toEqual([null]);
 		vi.advanceTimersByTime(20000);
+		expect(drawn).toHaveLength(3);
+	});
+
+	it('points out nothing once turned off in the settings, and takes away what it pointed out', () => {
+		let on = true;
+		vi.spyOn(Settings, 'get').mockImplementation((key: string) => key === 'idleHints' ? on : true);
+		vi.advanceTimersByTime(10000);
+		expect(drawn).toHaveLength(1);
+		on = false;
+		vi.advanceTimersByTime(250);
+		expect(drawn[1]).toEqual([null]);
+		vi.advanceTimersByTime(30000);
+		expect(drawn).toHaveLength(2);
+		on = true;
+		vi.advanceTimersByTime(10000);
 		expect(drawn).toHaveLength(3);
 	});
 

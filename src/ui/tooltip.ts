@@ -35,6 +35,7 @@ export class Tooltips {
 	private readonly listening = new AbortController();
 	private current: unknown = null;
 	private shown = false;
+	private enabled = true;
 	private timer = 0;
 	private pressed: unknown = null;
 	private last: { x: number; y: number; target: HTMLElement | null } = { x: 0, y: 0, target: null };
@@ -53,6 +54,14 @@ export class Tooltips {
 	// selector matches decides, even when it finds nothing there.
 	add(selector: string, find: Finder): void {
 		this.finders.push({ selector, find });
+	}
+
+	// Tips can be turned off in the settings; off, none comes up
+	setEnabled(enabled: boolean): void {
+		this.enabled = enabled;
+		if (!enabled) {
+			this.hide();
+		}
 	}
 
 	// The tip on screen, if there is one
@@ -88,7 +97,7 @@ export class Tooltips {
 	}
 
 	private move(event: PointerEvent): void {
-		if (event.pointerType !== 'mouse' || !(event.target instanceof HTMLElement)) {
+		if (!this.enabled || event.pointerType !== 'mouse' || !(event.target instanceof HTMLElement)) {
 			return;
 		}
 		this.last = { x: event.clientX, y: event.clientY, target: event.target };

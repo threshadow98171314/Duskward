@@ -80,6 +80,21 @@ describe('tips under the mouse', () => {
 		expect(text()).toBe('Right');
 	});
 
+	it('comes up for nothing once turned off, until turned on again', () => {
+		point(heart, 'pointermove');
+		vi.advanceTimersByTime(TIP_DELAY_MS);
+		expect(text()).not.toBeNull();
+		tips.setEnabled(false);
+		expect(text()).toBeNull();
+		point(canvas, 'pointermove', 10);
+		vi.advanceTimersByTime(2000);
+		expect(text()).toBeNull();
+		tips.setEnabled(true);
+		point(canvas, 'pointermove', 80);
+		vi.advanceTimersByTime(1000);
+		expect(text()).toBe('Right');
+	});
+
 	it('comes up only for a mouse', () => {
 		point(heart, 'pointermove', 10, 10, 'touch');
 		vi.advanceTimersByTime(2000);

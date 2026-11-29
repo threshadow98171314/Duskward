@@ -1,4 +1,6 @@
+import E from '../eventmanager.js';
 import Graphics from './graphics.js';
+import Settings from './settings.js';
 import WorldGraphics from './world.js';
 import BlessingGraphics from './blessings.js';
 import GameBoard from '../gameboard.js';
@@ -365,6 +367,13 @@ export default {
 			listen(tips);
 		}
 		tips.hide();
+		// They can be turned off in the settings
+		tips.setEnabled(Settings.get('mouseTips'));
+		E.bind('settingChanged', function(key, value) {
+			if(key == 'mouseTips') {
+				tips.setEnabled(value);
+			}
+		});
 	},
 
 	// The tip on screen, if there is one

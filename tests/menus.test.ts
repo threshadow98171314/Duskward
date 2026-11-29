@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EndScreen } from '../src/ui/ending.ts';
-import { difficultyMenu, languageMenu, MenuBar, recordsMenu, VolumeSliders } from '../src/ui/menu.ts';
+import { difficultyMenu, languageMenu, MenuBar, recordsMenu, settingsMenu, VolumeSliders } from '../src/ui/menu.ts';
 import { bestiaryList, journalList, openRecord } from '../src/ui/records.ts';
 import { TitleScreen } from '../src/ui/title.ts';
 
@@ -164,6 +164,16 @@ describe('the menu', () => {
 		document.body.append(records);
 		press(records.children[0], 'touchstart');
 		expect(opened).toEqual(['journal']);
+	});
+
+	it('opens the settings, from beside the languages', () => {
+		let opened = 0;
+		const settings = settingsMenu('Settings', 'Game settings', () => opened++);
+		document.body.append(settings);
+		expect(settings.className).toBe('settingsMenu submenu');
+		expect(settings.dataset.heading).toBe('Settings');
+		expect(press(settings.children[0])).toBe(false);
+		expect(opened).toBe(1);
 	});
 
 	it('sets a volume where a slider is let go', () => {

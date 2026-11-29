@@ -1,7 +1,7 @@
 // The menu bar along the bottom of the page. Its button opens and closes it, and it
-// holds the settings: the difficulty, the language, the keeper's records and the
-// volume of the music and the sounds. The style sheet draws each part's heading
-// from its data-heading.
+// holds the difficulty, the language, the button to the other settings, the keeper's
+// records and the volume of the music and the sounds. The style sheet draws each
+// part's heading from its data-heading.
 
 import { element, onPress, PRESS } from './dom.ts';
 
@@ -57,6 +57,17 @@ export function languageMenu(heading: string, languages: { code: string; name: s
 		}, TAP);
 		return choice;
 	}));
+}
+
+// The settings: a button that opens them (see ./settings.ts). It sits beside the
+// languages, so the menu grows no taller.
+export function settingsMenu(heading: string, label: string, open: () => void): HTMLElement {
+	const button = element('li', 'litBorder', label);
+	onPress(button, () => {
+		open();
+		return false;
+	}, TAP);
+	return submenu('ul', 'settingsMenu', heading, button);
 }
 
 // The keeper's records to open

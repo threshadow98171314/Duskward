@@ -123,6 +123,16 @@ export default {
 	BESTIARY_STATS: 'Health {0} · hits for {1}',
 	BESTIARY_BOSS: 'Health {0}',
 	CLOSE: 'Close',
+	// The settings, opened from the menu (src/app/graphics/settings.js)
+	SETTINGS: 'Settings',
+	SETTINGS_OPEN: 'Game settings',
+	SETTINGS_TITLE: 'Settings',
+	ON: 'On',
+	OFF: 'Off',
+	SETTING_IDLE_HINTS: 'Idle hints',
+	SETTING_IDLE_HINTS_NOTE: 'After a while without a move, the board points one out.',
+	SETTING_MOUSE_TIPS: 'Mouse tips',
+	SETTING_MOUSE_TIPS_NOTE: 'Rest the mouse on something to see what it is.',
 	// The dusk choice
 	OMEN: 'Tonight\'s omen: {0}',
 	OMEN_NAMES: {

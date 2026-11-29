@@ -6,7 +6,8 @@ import { openRecord } from '../../ui/records.ts';
 import { settingsList } from '../../ui/settings.ts';
 
 // The settings panel (src/ui/settings.ts), opened from the menu, where every setting
-// in src/app/settings.js is chosen. The game waits while it is open.
+// in src/app/settings.js is chosen. The game waits while it is open. The colourblind
+// patterns also mark the page, for the squares that fly off the board (see the style sheet).
 
 var _el = null;
 var panel = null;
@@ -38,6 +39,10 @@ function open() {
 	panel.classList.add('settingsPanel');
 }
 
+function markPage() {
+	document.body.classList.toggle('patterns', !!Settings.get('colorblindPatterns'));
+}
+
 export default {
 	init: function() {
 		if(_el) {
@@ -45,5 +50,7 @@ export default {
 		}
 		_el = settingsMenu(text('SETTINGS'), text('SETTINGS_OPEN'), open);
 		Graphics.addToMenu(_el);
+		markPage();
+		E.bind('settingChanged', markPage);
 	}
 };

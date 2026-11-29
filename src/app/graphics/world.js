@@ -1,6 +1,7 @@
 import BoardGraphics from './gameboard.js';
 import GameState from '../gamestate.js';
 import Resources from '../resources.js';
+import Settings from '../settings.js';
 import { SkyView } from '../../render/sky.ts';
 import { VillageView } from '../../render/village.ts';
 import { ActorsView } from '../../render/actors.ts';
@@ -106,6 +107,7 @@ function makeVillage() {
 		village.setNight(page.contains('night'));
 		village.levels = BoardGraphics.levels();
 		village.stockpile = Resources.loaded ? GameState.stores.map(stored) : null;
+		village.patterns = !!Settings.get('colorblindPatterns');
 		var next = plan ? plan() : null;
 		follow(next && next.next, next && next.bars);
 	};
@@ -125,6 +127,7 @@ function makeActors() {
 	actors.beforeDraw = function() {
 		actors.setNight(page.contains('night'));
 		actors.levels = BoardGraphics.levels();
+		actors.patterns = !!Settings.get('colorblindPatterns');
 	};
 	actors.start();
 }

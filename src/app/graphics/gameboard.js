@@ -134,9 +134,21 @@ function makeEffects(board, cols, rows) {
 }
 
 // The view follows the page: night falls on the body, and the board's classes say
-// each kind of tile's level and whether the dragon has changed them (see changeTiles)
+// each kind of tile's level and whether the dragon has changed them (see changeTiles).
+// With the colourblind patterns on, it also shows the moves each powder keg has left.
 function followPage() {
 	view.setNight(document.body.classList.contains('night'));
+	view.patterns = !!Settings.get('colorblindPatterns');
+	if(view.patterns) {
+		tiles.forEach(function(row, r) {
+			(row || []).forEach(function(tile, c) {
+				if(tile && tile.effects.has('explosive')) {
+					var effect = GameBoard.effectAt(r, c);
+					tile.count = effect ? effect.duration : undefined;
+				}
+			});
+		});
+	}
 	var classes = _el ? _el.className : '';
 	if(classes !== boardClasses) {
 		boardClasses = classes;

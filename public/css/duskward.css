@@ -467,6 +467,34 @@ body.night {
 	color: #fff;
 }
 
+/* With the colourblind patterns on, each kind of material that flies off the board
+   wears its own marks too, as in the village (src/render/patterns.ts) */
+.patterns .resourceEffect.wood {
+	background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.6) 0 1px, transparent 1px 3px);
+}
+
+.patterns .resourceEffect.stone {
+	background-image: radial-gradient(rgba(0, 0, 0, 0.5) 0.8px, transparent 1px);
+	background-size: 3px 3px;
+}
+
+.patterns .resourceEffect.clay {
+	background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.6) 0 1px, transparent 1px 3px);
+}
+
+.patterns .resourceEffect.cloth {
+	background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px);
+}
+
+.patterns .resourceEffect.lantern {
+	background-image: repeating-conic-gradient(rgba(0, 0, 0, 0.45) 0 25%, transparent 0 50%);
+	background-size: 4px 4px;
+}
+
+.patterns .resourceEffect.grain {
+	background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.5) 0 1px, transparent 1px 3px);
+}
+
 /** The dusk choice **/
 
 .duskChoice {

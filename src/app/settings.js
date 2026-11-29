@@ -21,7 +21,15 @@ var SETTINGS = [
 		choices: [[0.75, 'SPEED_SLOW'], [1, 'SPEED_NORMAL'], [1.5, 'SPEED_FAST'], [2, 'SPEED_FASTER']]
 	},
 	{ key: 'idleHints', fallback: true, label: 'SETTING_IDLE_HINTS', note: 'SETTING_IDLE_HINTS_NOTE', choices: ON_OFF },
-	{ key: 'mouseTips', fallback: true, label: 'SETTING_MOUSE_TIPS', note: 'SETTING_MOUSE_TIPS_NOTE', choices: ON_OFF }
+	{ key: 'mouseTips', fallback: true, label: 'SETTING_MOUSE_TIPS', note: 'SETTING_MOUSE_TIPS_NOTE', choices: ON_OFF },
+	{
+		// Signs on the special tiles and marks on the materials, besides their colours
+		key: 'colorblindPatterns',
+		fallback: false,
+		label: 'SETTING_PATTERNS',
+		note: 'SETTING_PATTERNS_NOTE',
+		choices: ON_OFF
+	}
 ];
 
 function find(key) {

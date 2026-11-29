@@ -139,6 +139,8 @@ export default {
 	SETTING_IDLE_HINTS_NOTE: 'After a while without a move, the board points one out.',
 	SETTING_MOUSE_TIPS: 'Mouse tips',
 	SETTING_MOUSE_TIPS_NOTE: 'Rest the mouse on something to see what it is.',
+	SETTING_PATTERNS: 'Colourblind patterns',
+	SETTING_PATTERNS_NOTE: 'Marks each special tile with a sign in its corner (a powder keg shows its moves left), and gives each material its own pattern.',
 	// The dusk choice
 	OMEN: 'Tonight\'s omen: {0}',
 	OMEN_NAMES: {

@@ -139,6 +139,8 @@ export default {
 	SETTING_IDLE_HINTS_NOTE: '一陣子沒動作時，盤面會指出可以走的一步。',
 	SETTING_MOUSE_TIPS: '滑鼠提示',
 	SETTING_MOUSE_TIPS_NOTE: '滑鼠停在東西上，就會說明那是什麼。',
+	SETTING_PATTERNS: '色盲輔助圖樣',
+	SETTING_PATTERNS_NOTE: '特殊方塊的角落加上符號（火藥桶標出還剩幾步），每種材料也加上自己的花紋。',
 	// The dusk choice
 	OMEN: '今晚的預兆：{0}',
 	OMEN_NAMES: {

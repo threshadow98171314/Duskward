@@ -8,6 +8,7 @@
 // into the dark. The game says what happens to each building; the view animates it.
 
 import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { DARK_INK, drawPattern, inkFor } from './patterns.ts';
 
 export interface VillageSize {
 	width: number;
@@ -183,6 +184,8 @@ export class VillageView {
 	levels: Record<string, number> = {};
 	// The blocks in the stockpile, oldest first; null while the village has none
 	stockpile: StoredBlock[] | null = null;
+	// Whether each kind of material wears its own marks too (the colourblind patterns)
+	patterns = false;
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 
@@ -589,8 +592,13 @@ export class VillageView {
 			const top = frame.top + 1 + places[i].top;
 			ctx.fillStyle = 'black';
 			border(ctx, left, top, BLOCK, BLOCK);
-			ctx.fillStyle = materialColour(block.kind, this.levels[block.kind] ?? 1);
-			ctx.fillRect(left + 1, top + 1, (BLOCK - 2) * this.fillOf(block, now), BLOCK - 2);
+			const colour = materialColour(block.kind, this.levels[block.kind] ?? 1);
+			const width = (BLOCK - 2) * this.fillOf(block, now);
+			ctx.fillStyle = colour;
+			ctx.fillRect(left + 1, top + 1, width, BLOCK - 2);
+			if (this.patterns) {
+				drawPattern(ctx, block.kind, inkFor(colour), left + 1, top + 1, width, BLOCK - 2);
+			}
 		});
 	}
 
@@ -680,6 +688,13 @@ export class VillageView {
 				}
 				ctx.globalAlpha = alpha;
 				ctx.fillRect(left, top, part.width * full, bottom - top);
+				// The marks of the material: dark over the light panel where it is still
+				// missing, and to suit its colour where it is there or on its way
+				if (this.patterns) {
+					const filled = part.width * reached;
+					drawPattern(ctx, cost.kind, DARK_INK, left + filled, top, part.width - filled, bottom - top);
+					drawPattern(ctx, cost.kind, inkFor(colour), left, top, filled, bottom - top);
+				}
 				// A line between one block and the next, as dark as the border
 				if (j > 0) {
 					ctx.fillStyle = 'black';

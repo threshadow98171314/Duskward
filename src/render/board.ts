@@ -3,7 +3,8 @@
 // animates it, so it knows nothing of the rules. Tiles are drawn from the sprite
 // list with their day or night side up, and flip over when night falls or the day
 // breaks; power tiles, shadow binds and the selected tile are drawn over them. A
-// move the game points out nudges its two tiles towards each other.
+// move the game points out nudges its two tiles towards each other. With the
+// colourblind patterns on, the special tiles wear signs as well as their colours.
 
 import { SHEETS, SPRITES, type Sprite } from '../content/sprites.ts';
 
@@ -39,6 +40,8 @@ export interface DrawnTile extends Cell {
 	y: Motion;
 	// Fading away; the tile is dropped once it is gone
 	fade: Motion | null;
+	// On a powder keg, the moves left before it goes out, for its sign
+	count?: number;
 }
 
 // A tile's picture and the border around it, at desktop size
@@ -56,6 +59,12 @@ const EXPLOSION_MS = 400;
 const NUDGE_MS = 1600;
 const NUDGE = 0.12;
 const HINT_RIM = '#e0862a';
+// With the colourblind patterns on, a special tile wears a sign in its corner, light
+// on dark, so that the three kinds tell apart without their colours
+const SIGN = 18;
+const SIGN_FILL = '#2a1838';
+const SIGN_INK = '#fbe9c8';
+const SIGNS = ['explosive', 'sunPower', 'lanternPower'];
 // The kinds whose night side changes while the dragon is out
 const DRAGON_KINDS = new Set(['grain', 'clay', 'cloth']);
 const SELECT_BORDER = 'img/select-border.png';
@@ -98,6 +107,8 @@ export class BoardView {
 	// The level of each kind of tile, and whether the dragon fight has changed the night side
 	levels: Record<string, number> = {};
 	dragonFight = false;
+	// Whether special tiles wear their signs (the colourblind patterns)
+	patterns = false;
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 
@@ -372,6 +383,10 @@ export class BoardView {
 		if (tile.effects.has('sunPower')) {
 			this.drawSun(ctx, x, y, size, alpha * pulse(now, 800));
 		}
+		const sign = this.patterns ? SIGNS.find((effect) => tile.effects.has(effect)) : undefined;
+		if (sign !== undefined) {
+			this.drawSign(ctx, sign, left + 3, top + 3, tile.count, alpha);
+		}
 		if (this.isHinted(tile)) {
 			const box = BOX * scale;
 			ctx.globalAlpha = alpha * pulse(now, 800);
@@ -423,6 +438,50 @@ export class BoardView {
 		ctx.lineWidth = 3;
 		ctx.strokeStyle = '#ffd25c';
 		ctx.stroke();
+		ctx.restore();
+	}
+
+	// A special tile's sign, in its corner: a cross for a lantern tile (it gathers its
+	// row and its column), a sun for a sun tile, and for a powder keg the moves left
+	// before it goes out
+	private drawSign(ctx: CanvasRenderingContext2D, sign: string, x: number, y: number, count: number | undefined, alpha: number): void {
+		const r = SIGN / 2, cx = x + r, cy = y + r;
+		ctx.save();
+		ctx.globalAlpha = alpha;
+		ctx.beginPath();
+		ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+		ctx.fillStyle = SIGN_FILL;
+		ctx.fill();
+		ctx.lineWidth = 1;
+		ctx.strokeStyle = SIGN_INK;
+		ctx.stroke();
+		ctx.fillStyle = SIGN_INK;
+		if (sign === 'lanternPower') {
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.moveTo(cx - 5, cy);
+			ctx.lineTo(cx + 5, cy);
+			ctx.moveTo(cx, cy - 5);
+			ctx.lineTo(cx, cy + 5);
+			ctx.stroke();
+		} else if (sign === 'sunPower') {
+			ctx.beginPath();
+			ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI);
+			ctx.fill();
+			ctx.lineWidth = 1.5;
+			ctx.beginPath();
+			for (let i = 0; i < 8; i++) {
+				const angle = i * Math.PI / 4;
+				ctx.moveTo(cx + 4 * Math.cos(angle), cy + 4 * Math.sin(angle));
+				ctx.lineTo(cx + 6.5 * Math.cos(angle), cy + 6.5 * Math.sin(angle));
+			}
+			ctx.stroke();
+		} else {
+			ctx.font = 'bold 11px sans-serif';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText(count === undefined ? '!' : String(count), cx, cy + 0.5);
+		}
 		ctx.restore();
 	}
 

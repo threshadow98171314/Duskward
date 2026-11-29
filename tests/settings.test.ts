@@ -75,7 +75,7 @@ describe('the settings', () => {
 		press(added[0].querySelector('li') as Element);
 		const panel = document.querySelector('body > .records.settingsPanel') as HTMLElement;
 		expect(panel.querySelector('.recordsTitle')?.textContent).toBe('設定');
-		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['動畫速度', '閒置提示', '滑鼠提示']);
+		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['動畫速度', '閒置提示', '滑鼠提示', '色盲輔助圖樣']);
 		expect(held).toEqual(['hold']);
 		// Only one at a time
 		press(added[0].querySelector('li') as Element);
@@ -85,6 +85,11 @@ describe('the settings', () => {
 		expect(Settings.get('mouseTips')).toBe(false);
 		expect(JSON.parse(localStorage.gameOptions).mouseTips).toBe(false);
 		expect(told).toEqual([['mouseTips', false]]);
+		// The patterns, off until chosen, mark the page as soon as they are on
+		expect(Settings.get('colorblindPatterns')).toBe(false);
+		expect(document.body.classList.contains('patterns')).toBe(false);
+		press(panel.querySelector('[data-setting="colorblindPatterns"] li:first-child') as Element);
+		expect(document.body.classList.contains('patterns')).toBe(true);
 		press(panel.querySelector('.recordsClose') as Element);
 		expect(held).toEqual(['hold', 'letGo']);
 	});

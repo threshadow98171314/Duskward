@@ -9,6 +9,7 @@
 import { TICK_MS } from '../core/field.ts';
 import { SHEETS, SPRITES } from '../content/sprites.ts';
 import { materialColour } from './village.ts';
+import { drawPattern, inkFor } from './patterns.ts';
 
 export interface ActorsSize {
 	width: number;
@@ -95,6 +96,8 @@ export class ActorsView {
 	// Where fires burn on the ground, and whether the keeper is locked in ice
 	fires: number[] = [];
 	frozen = false;
+	// Whether the block the keeper carries wears its material's marks (the colourblind patterns)
+	patterns = false;
 
 	private readonly ctx: CanvasRenderingContext2D | null;
 	private readonly ratio: number;
@@ -407,8 +410,12 @@ export class ActorsView {
 		ctx.fillRect(left, y, 1, HELD.size);
 		ctx.fillRect(left + HELD.size - 1, y, 1, HELD.size);
 		const fill = Math.round(inner * clamp(this.held.fill));
-		ctx.fillStyle = materialColour(this.held.kind, this.levels[this.held.kind] ?? 1);
+		const colour = materialColour(this.held.kind, this.levels[this.held.kind] ?? 1);
+		ctx.fillStyle = colour;
 		ctx.fillRect(left + 1 + inner - fill, y + 1, fill, inner);
+		if (this.patterns) {
+			drawPattern(ctx, this.held.kind, inkFor(colour), left + 1 + inner - fill, y + 1, fill, inner);
+		}
 	}
 
 	private drawFlights(ctx: CanvasRenderingContext2D, now: number): void {

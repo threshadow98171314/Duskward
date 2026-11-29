@@ -1,7 +1,7 @@
 import E from './eventmanager.js';
 import GameBoard from './gameboard.js';
 import Graphics from './graphics/graphics.js';
-import Settings from './graphics/settings.js';
+import Settings from './settings.js';
 
 // Hints for a player who has stopped: after a while without a move, the board points
 // one out, its two tiles nudging towards each other (src/core/board.ts picks the move

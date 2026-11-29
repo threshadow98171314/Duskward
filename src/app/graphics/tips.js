@@ -1,6 +1,6 @@
 import E from '../eventmanager.js';
 import Graphics from './graphics.js';
-import Settings from './settings.js';
+import Settings from '../settings.js';
 import WorldGraphics from './world.js';
 import BlessingGraphics from './blessings.js';
 import GameBoard from '../gameboard.js';

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EventManager from '../src/app/eventmanager.js';
 import GameOptions from '../src/app/gameoptions.js';
 import Graphics from '../src/app/graphics/graphics.js';
-import Settings from '../src/app/graphics/settings.js';
+import SettingsPanel from '../src/app/graphics/settings.js';
+import Settings from '../src/app/settings.js';
 import TextStore from '../src/app/textStore.js';
 import { settingsList } from '../src/ui/settings.ts';
 
@@ -40,6 +41,19 @@ describe('the settings', () => {
 		expect(changed).toEqual([['speed', 2]]);
 	});
 
+	it('stretch or shorten the animations by the speed chosen, and forget a speed no longer offered', () => {
+		GameOptions.load();
+		expect(Settings.get('animationSpeed')).toBe(1);
+		expect(Settings.duration(400)).toBe(400);
+		Settings.set('animationSpeed', 2);
+		expect(Settings.duration(400)).toBe(200);
+		Settings.set('animationSpeed', 0.75);
+		expect(Settings.duration(300)).toBe(400);
+		GameOptions.set('animationSpeed', 3);
+		expect(Settings.get('animationSpeed')).toBe(1);
+		Settings.set('animationSpeed', 1);
+	});
+
 	it('open from the menu over everything, keep what is chosen, and tell the game', () => {
 		const texts = new TextStore('zh-TW');
 		vi.spyOn(Graphics, 'getText').mockImplementation((...args: unknown[]) => texts.get(...(args as [string])));
@@ -52,7 +66,7 @@ describe('the settings', () => {
 		EventManager.bind('hold', () => held.push('hold'));
 		EventManager.bind('letGo', () => held.push('letGo'));
 		GameOptions.load();
-		Settings.init();
+		SettingsPanel.init();
 
 		// Until chosen, the hints and the tips are on
 		expect(Settings.get('idleHints')).toBe(true);
@@ -61,7 +75,7 @@ describe('the settings', () => {
 		press(added[0].querySelector('li') as Element);
 		const panel = document.querySelector('body > .records.settingsPanel') as HTMLElement;
 		expect(panel.querySelector('.recordsTitle')?.textContent).toBe('設定');
-		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['閒置提示', '滑鼠提示']);
+		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['動畫速度', '閒置提示', '滑鼠提示']);
 		expect(held).toEqual(['hold']);
 		// Only one at a time
 		press(added[0].querySelector('li') as Element);

@@ -2,6 +2,7 @@ import E from '../eventmanager.js';
 import GameBoard from '../gameboard.js';
 import Content from '../gamecontent.js';
 import Graphics from './graphics.js';
+import Settings from '../settings.js';
 import WorldGraphics from './world.js';
 import { BoardView } from '../../render/board.ts';
 import { EffectsView } from '../../render/effects.ts';
@@ -11,7 +12,8 @@ import { element } from '../../ui/dom.ts';
 // The board on screen. The tiles are drawn on a canvas (src/render/board.ts); this
 // module turns the board's draw requests into the view's animations, with the
 // timing the rest of the game waits on, and keeps the grid of tiles as drawn. What
-// a match gathers flies off the board as HTML (src/ui/flights.ts).
+// a match gathers flies off the board as HTML (src/ui/flights.ts). Every animation
+// here goes at the speed chosen in the settings (src/app/settings.js).
 
 var G = null;
 var _el = null;
@@ -30,6 +32,11 @@ var FILL_DELAY = 100;
 // The board's classes as last read: each kind of tile's level, and the dragon fight
 var boardClasses = null;
 var LEVEL_CLASS = /^(grain|wood|stone|clay|cloth|mana|lantern)(\d+)$/;
+
+// How long an animation of so many milliseconds takes at the speed chosen
+function ms(time) {
+	return Settings.duration(time);
+}
 
 // Long chains speed up as they go, and tapping the board hurries the rest along
 function paceOf(opts) {
@@ -151,9 +158,9 @@ function drawSwapTiles(opts) {
 	var t2 = getTile(opts.pos2.row, opts.pos2.col);
 	setTile(opts.pos1.row, opts.pos1.col, t2);
 	setTile(opts.pos2.row, opts.pos2.col, t1);
-	view.slide(t1, opts.pos2.row, opts.pos2.col, 0, 200);
-	view.slide(t2, opts.pos1.row, opts.pos1.col, 0, 200);
-	return 200;
+	view.slide(t1, opts.pos2.row, opts.pos2.col, 0, ms(200));
+	view.slide(t2, opts.pos1.row, opts.pos1.col, 0, ms(200));
+	return ms(200);
 }
 
 function drawBoardClear() {
@@ -162,7 +169,7 @@ function drawBoardClear() {
 			removeTile(row, col);
 		}
 	}
-	return 300;
+	return ms(300);
 }
 
 // The new tiles drop in one by one, from the far corner
@@ -173,13 +180,13 @@ function drawFillBoard(tileString) {
 		column.split('').forEach(function(tileChar, row) {
 			var tile = newTile(row, col, tileChar);
 			var delay = 200 + mTime - ((row + (cols - col)) * FILL_DELAY);
-			view.slide(tile, row, col, delay, 200);
+			view.slide(tile, row, col, ms(delay), ms(200));
 			setTimeout(function() {
 				E.trigger('tileDrop');
-			}, delay + 100);
+			}, ms(delay + 100));
 		});
 	});
-	return mTime + 200;
+	return ms(mTime + 200);
 }
 
 // What a matched tile gathers flies off to where it goes: by day, to the stockpile
@@ -228,7 +235,7 @@ function drawMatch(opts) {
 		if(moved.indexOf(t) < 0 && t.fade == null) {
 			moved.push(t);
 			setTile(t.row, t.column, t);
-			view.slide(t, t.row, t.column, 200 * pace, 200 * pace);
+			view.slide(t, t.row, t.column, ms(200 * pace), ms(200 * pace));
 		}
 	});
 
@@ -237,8 +244,8 @@ function drawMatch(opts) {
 	}
 	setTimeout(function() {
 		E.trigger('tileDrop');
-	}, 300 * pace);
-	return 400 * pace;
+	}, ms(300 * pace));
+	return ms(400 * pace);
 }
 
 // A new tile waits above the board, a board's height up, to drop into its cell
@@ -252,7 +259,7 @@ function removeTile(row, col) {
 	var t = getTile(row, col);
 	setTile(row, col, null);
 	if(t) {
-		view.fade(t, 200);
+		view.fade(t, ms(200));
 	}
 }
 

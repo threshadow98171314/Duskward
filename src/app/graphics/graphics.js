@@ -14,6 +14,7 @@ import { EndScreen } from '../../ui/ending.ts';
 import { MenuBar } from '../../ui/menu.ts';
 import State from '../gamestate.js';
 import GameBoard from '../gameboard.js';
+import Settings from '../settings.js';
 
 var MIN_SCREEN_WIDTH = 600, MIN_SCREEN_HEIGHT = 650, PORTRAIT_HEIGHT = 725;
 
@@ -362,11 +363,12 @@ var Graphics = {
 		document.body.classList.toggle('night', !!night);
 	},
 	
-	// Day turns to night or back: the sun (or moon) sets, the other rises at the far left
+	// Day turns to night or back: the sun (or moon) sets, the other rises at the far
+	// left. The game waits for it, at the speed chosen in the settings.
 	phaseTransition: function(celestial, callback) {
 		var sky = WorldGraphics.sky();
 		var below = Graphics.worldHeight() + 10;
-		sky.moveSun(celestial.p(), below, CELESTIAL_MOVE);
+		sky.moveSun(celestial.p(), below, Settings.duration(CELESTIAL_MOVE));
 		document.body.classList.toggle('night');
 		var _g = this;
 		setTimeout(function() {
@@ -377,8 +379,8 @@ var Graphics = {
 				if(callback != null) {
 					callback();
 				}
-			}, 500);
-		}, 900);
+			}, Settings.duration(500));
+		}, Settings.duration(900));
 	},
 	
 	raiseCelestial: function(celestial) {

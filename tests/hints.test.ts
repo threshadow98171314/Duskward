@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EventManager from '../src/app/eventmanager.js';
 import GameBoard from '../src/app/gameboard.js';
 import Graphics from '../src/app/graphics/graphics.js';
-import Settings from '../src/app/graphics/settings.js';
+import Settings from '../src/app/settings.js';
 import Hints from '../src/app/hints.js';
 
 describe('hints for a player who has stopped', () => {

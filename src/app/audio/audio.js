@@ -6,6 +6,14 @@ import Engine from '../engine.js';
 import Options from '../gameoptions.js';
 
 var MUSIC_TIMEOUT = 30000;
+// The music waits until a game starts: the title needs none of it, and it is most
+// of what there is to download. The day's comes first, for the morning; the night's
+// a little later, and the boss's last. Each plays as soon as it has come, if it is
+// wanted by then (see the providers).
+var MUSIC_ORDER = ['DayMusic', 'NightMusic', 'BossMusic'];
+var MUSIC_GAP_MS = 4000;
+var noMusic = false;
+var musicLoading = false;
 
 var toLoad = 0;
 var format = null;
@@ -22,8 +30,7 @@ var sounds = {
 		music: true,
 		silentIf: function() {
 			return Engine.isNight();
-		},
-		required: true
+		}
 	},
 	NightMusic: {
 		file: 'theme-night',
@@ -139,6 +146,40 @@ function loadSound(sound) {
 	}
 }
 
+// Once a game starts, the music comes in the background; the game does not wait for it
+function loadMusic() {
+	if(musicLoading || noMusic || provider == null || format == null) {
+		return;
+	}
+	musicLoading = true;
+	MUSIC_ORDER.forEach(function(name, i) {
+		setTimeout(function() {
+			provider.load(sounds[name], CDN_PATH, format, function(file, failed) {
+				if(failed) {
+					console.log("Loading music " + file + " failed.");
+				}
+			});
+		}, i * MUSIC_GAP_MS);
+	});
+}
+
+// Browsers keep a page quiet until the player first does something on it: the first
+// press or key lets the sound out
+function unlockOnFirstGesture() {
+	var events = ['pointerdown', 'touchend', 'keydown'];
+	var unlock = function() {
+		events.forEach(function(type) {
+			document.removeEventListener(type, unlock, true);
+		});
+		if(provider && provider.unlock) {
+			provider.unlock();
+		}
+	};
+	events.forEach(function(type) {
+		document.addEventListener(type, unlock, true);
+	});
+}
+
 function loadCallback(file, failed) {
 	if(failed) {
 		console.log("Loading sound " + file + " failed.");
@@ -207,7 +248,7 @@ function getLootSound(loot) {
 		return 'Equip';
 	}
 }
-	
+
 function playLootSound(loot) {
 	GameAudio.play(getLootSound(loot));
 }
@@ -220,18 +261,20 @@ function toggleMute(mute) {
 var GameAudio = {
 	init: function(options) {
 		options = options || {};
-		if(!provider) { 
+		if(!provider) {
 			try {
 				provider = getProvider();
 				format = chooseFormat();
+				noMusic = !!options.nomusic;
 				if(provider != null && format != null) {
 					toLoad = 0;
+					// Only the sound effects, which are small, before the game can start
 					for(var s in sounds) {
-						if(!options.nomusic || !sounds[s].music) {
+						if(!sounds[s].music) {
 							loadSound(sounds[s]);
 						}
 					}
-					E.bind('dayBreak', startMusic);
+					unlockOnFirstGesture();
 				}
 			} catch(e) {
 				console.error('Failed to init audio. Your browser sucks.');
@@ -241,10 +284,12 @@ var GameAudio = {
 			crossFade(playingBossMusic ? 'BossMusic' : 'NightMusic', 'DayMusic', 700);
 		}
 		playingBossMusic = false;
-		
+
+		E.bind('gameLoaded', loadMusic);
+		E.bind('dayBreak', startMusic);
 		E.bind('pause', function() { toggleMute(true); });
 		E.bind('unpause', function() { toggleMute(false); });
-		
+
 		E.bind('tileDrop', GameAudio.play.bind(this, 'TileClick'));
 		E.bind('slotChosen', GameAudio.play.bind(this, 'Click'));
 		E.bind('setMusicVolume', GameAudio.setMusicVolume);
@@ -281,40 +326,40 @@ var GameAudio = {
 		E.bind('callDragon', startBossMusic.bind(this));
 		E.bind('lichSpell', GameAudio.play.bind(this, 'LichSpell'));
 		E.bind('shadowSpell', GameAudio.play.bind(this, 'LichSpell'));
-		
+
 		GameAudio.setMusicVolume(Options.get('musicVolume'));
 		GameAudio.setEffectsVolume(Options.get('effectsVolume'));
-		
+
 		longloadTimer = setTimeout(function() {
 			E.trigger('longLoad');
 		}, MUSIC_TIMEOUT);
 	},
-	
+
 	isReady: function() {
-		if(toLoad <= 0) { 
+		if(toLoad <= 0) {
 			clearTimeout(longloadTimer);
 			return true;
 		}
 		return false;
 	},
-	
+
 	setMusicVolume: function(volume, noSave) {
 		!noSave && Options.set('musicVolume', volume);
 		provider.setMusicVolume(volume);
 	},
-	
+
 	setEffectsVolume: function(volume, noSave) {
 		!noSave && Options.set('effectsVolume', volume);
 		provider.setEffectsVolume(volume);
 	},
-	
+
 	play: function(sound, silent) {
 		var s = sounds[sound];
 		if(s && provider) {
 			provider.play(s, silent);
 		}
 	},
-	
+
 	stop: function(sound) {
 		var s = sounds[sound];
 		if(s && provider) {

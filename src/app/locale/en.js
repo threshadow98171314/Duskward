@@ -35,7 +35,7 @@ export default {
 	IMPORT_CODE: 'Import code:',
 	IMPORT_INVALID: "That code can't be read. Check that you copied all of it:",
 	LONG_LOAD: 'Man, this is taking a long time.',
-	NO_MUSIC: 'Play without music?',
+	NO_SOUND: 'Play without sound?',
 	TAP_TO_CONTINUE: 'Tap to continue',
 	SERA: 'Sera the Lampkeeper',
 	CHARACTER_NAMES: {

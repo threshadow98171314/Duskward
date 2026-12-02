@@ -80,9 +80,9 @@ export class TitleScreen {
 		}
 	}
 
-	// The game is slow to load: a word about it, and a way to play without the music
-	longLoad(text: string, noMusic: string, href: string): void {
-		const link = element('a', 'nomusic', noMusic);
+	// The game is slow to load: a word about it, and a way to play without the sound
+	longLoad(text: string, noSound: string, href: string): void {
+		const link = element('a', 'nomusic', noSound);
 		link.href = href;
 		this.screen.append(element('div', 'longload', text, link));
 	}

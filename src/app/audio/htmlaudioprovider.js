@@ -12,7 +12,9 @@ var HtmlAudioProvider = {
 			basePath = basePath || "";
 			sound.data = new Audio(basePath + "audio/" + sound.file + "." + format);
                 if(sound.music) {
+                	// Music comes once a game has started, as loud as the player has it by then
                 	sound.data.loop = true;
+                	sound.data.volume = musicVolume;
                 	musicElements.push(sound);
                 } else {
                 	effectsElements.push(sound);
@@ -24,10 +26,18 @@ var HtmlAudioProvider = {
                 sound.data.addEventListener('canplaythrough', function() {
                 	clearTimeout(failed);
                 	callback(sound.file);
+                	// Music asked to play before it came starts now
+                	if(sound.playRequested) {
+                		sound.playRequested = false;
+                		HtmlAudioProvider.play(sound);
+                	}
                 });
 		},
-		
+
 		play: function(sound) {
+			if(sound.music && !sound.data) {
+				sound.playRequested = true;
+			}
 			if(sound.data) {
 				if(sound.silentIf && sound.silentIf()) {
 					sound.data.fadedOut = true;
@@ -46,14 +56,19 @@ var HtmlAudioProvider = {
 		},
 		
 		stop: function(sound) {
+			sound.playRequested = false;
 			if(sound.data) {
 				sound.data.pause();
 			}
 		},
-		
+
+		// A sound that never came has nothing to turn up or down
 		setMusicVolume: function(v) {
 			musicVolume = v;
 			musicElements.forEach(function(a) {
+				if(!a.data) {
+					return;
+				}
 				if(a.data.fadedOut) {
 					a.data.volume = 0;
 				} else {
@@ -61,14 +76,29 @@ var HtmlAudioProvider = {
 				}
 			});
 		},
-		
+
 		setEffectsVolume: function(v) {
 			effectsElements.forEach(function(a) {
-				a.data.volume = v;
+				if(a.data) {
+					a.data.volume = v;
+				}
 			});
 		},
 		
+		// Music comes in its own time: one not loaded yet has nothing to fade, and one
+		// to fade in from nothing simply comes in at the volume set
 		crossFade: function(outSound, inSound, time) {
+			if(!outSound.data || !inSound.data) {
+				if(inSound.data) {
+					inSound.data.fadedOut = false;
+					inSound.data.volume = musicVolume;
+				}
+				if(outSound.data) {
+					outSound.data.fadedOut = true;
+					outSound.data.volume = 0;
+				}
+				return;
+			}
 			outSound.data.fadedOut = true;
 			inSound.data.fadedOut = false;
 			var step = musicVolume / 10;

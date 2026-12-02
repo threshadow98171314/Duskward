@@ -278,8 +278,8 @@ var Graphics = {
 		EventManager.bind('blockDown', dropBlock);
 		EventManager.bind('keySequenceComplete', activateHyperspace);
 		EventManager.bind('longLoad', function() {
-			title().longLoad(Graphics.getText('LONG_LOAD'), Graphics.getText('NO_MUSIC'),
-				window.location + (window.location.search.length > 0 ? '&' : '?') + 'nomusic');
+			title().longLoad(Graphics.getText('LONG_LOAD'), Graphics.getText('NO_SOUND'),
+				window.location + (window.location.search.length > 0 ? '&' : '?') + 'silent');
 		});
 		if(menuBar == null) {
 			menuBar = new MenuBar(document.querySelector('.menuBar'));

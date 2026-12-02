@@ -35,7 +35,7 @@ export default {
 	IMPORT_CODE: '匯入代碼：',
 	IMPORT_INVALID: '無法讀取這組代碼，請確認有完整複製：',
 	LONG_LOAD: '載入得有點久……',
-	NO_MUSIC: '不載入音樂直接玩？',
+	NO_SOUND: '不等聲音，直接開始？',
 	TAP_TO_CONTINUE: '點一下繼續',
 	SERA: '燈守瑟菈',
 	CHARACTER_NAMES: {

@@ -55,7 +55,8 @@ export class StatusBar {
 	private badge: HTMLElement | null = null;
 	private boss: HTMLElement | null = null;
 
-	// The board holds the status and the experience bar; the world, a boss's health
+	// The board holds the status and the experience bar (or on a phone held upright,
+	// the dock below it does); the world, a boss's health
 	constructor(private readonly board: HTMLElement, private readonly world: HTMLElement) {}
 
 	// How many hearts there are
@@ -110,7 +111,9 @@ export class StatusBar {
 		}
 		const shown = bar;
 		const fill = shown.querySelector('.fill') as HTMLElement;
+		// Upwards beside the board; across the dock on a phone (see .portrait)
 		fill.style.height = xp / toLevel * 100 + '%';
+		fill.style.setProperty('--fill', xp / toLevel * 100 + '%');
 		setTimeout(() => {
 			shown.classList.remove('hidden');
 			fill.classList.remove('hidden');

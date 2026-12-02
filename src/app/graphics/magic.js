@@ -13,12 +13,12 @@ var lasting = null;
 
 export default {
 	init: function() {
-		menu = new MagicMenu(G.board(), Object.keys(C.Spells), function() {
+		menu = new MagicMenu(G.dock(), Object.keys(C.Spells), function() {
 			return State.mana >= MANA_COST;
 		}, function(spell) {
 			E.trigger('castSpell', [spell]);
 		});
-		lasting = new LastingEffects(G.board());
+		lasting = new LastingEffects(G.dock());
 		E.bind('updateMana', function(current, total) {
 			menu.setMana(current, total);
 		});

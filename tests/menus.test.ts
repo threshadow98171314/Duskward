@@ -69,6 +69,15 @@ describe('the title screen', () => {
 		expect(screen.isConnected).toBe(false);
 	});
 
+	it('starts the game only once for a tap on a phone, which is a touch and then a click', () => {
+		const { done, slots } = title();
+		// The touch is kept from the page, so that no click follows it
+		expect(press(slots()[1], 'touchstart')).toBe(false);
+		press(slots()[1]);
+		press(slots()[2]);
+		expect(done).toEqual(['choose 1']);
+	});
+
 	it('turns a slot over to copy its code out, and back', () => {
 		const { done, slots } = title();
 		const saved = slots()[0];

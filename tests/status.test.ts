@@ -80,6 +80,8 @@ describe('the keeper’s status', () => {
 		const bar = board.querySelector('.xpBar') as HTMLElement;
 		expect(bar.className).toBe('xpBar litBorder hidden');
 		expect((bar.querySelector('.fill') as HTMLElement).style.height).toBe('25%');
+		// Across the dock on a phone held upright
+		expect((bar.querySelector('.fill') as HTMLElement).style.getPropertyValue('--fill')).toBe('25%');
 		vi.advanceTimersByTime(100);
 		expect(bar.className).toBe('xpBar litBorder');
 		expect(bar.querySelector('.fill')?.className).toBe('fill');

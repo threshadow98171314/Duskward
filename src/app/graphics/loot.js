@@ -43,7 +43,7 @@ export default {
 	init: function() {
 		G = Graphics;
 		// Pressing an item asks for it to be used; the engine knows whether it can be now
-		inventory = new Inventory(G.board(), function(item) {
+		inventory = new Inventory(G.dock(), function(item) {
 			E.trigger('itemPressed', [item]);
 		});
 

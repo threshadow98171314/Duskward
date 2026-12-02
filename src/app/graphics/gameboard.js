@@ -17,6 +17,10 @@ import { element } from '../../ui/dom.ts';
 
 var G = null;
 var _el = null;
+// On a phone held upright, what sits beside the board on a computer (the keeper's
+// status, the experience bar, magic, the lasting effects, the dusk skills and the
+// items) lines up below it instead, in the dock (see .portrait in the style sheet)
+var _dock = null;
 var view = null;
 var effects = null;
 var flights = null;
@@ -56,8 +60,19 @@ function el() {
 		_el = createBoard(GameBoard.options.rows, GameBoard.options.columns);
 		_el.classList.add('hidden');
 		document.getElementById('gameContainer').appendChild(_el);
+		// Right after the board, which it comes and goes with
+		_dock = null;
+		if(document.body.classList.contains('portrait')) {
+			_dock = element('div', 'dock');
+			_el.after(_dock);
+		}
 	}
 	return _el;
+}
+
+function dock() {
+	el();
+	return _dock || _el;
 }
 
 function setTile(row, col, tile) {
@@ -70,7 +85,7 @@ function getTile(row, col) {
 }
 
 function clearBoard() {
-	document.querySelectorAll('.gameBoard').forEach(function(board) {
+	document.querySelectorAll('.gameBoard, .dock').forEach(function(board) {
 		board.remove();
 	});
 }
@@ -312,6 +327,9 @@ export default {
 
 	// The board's element
 	el: el,
+
+	// Where the interface beside the board goes: the board, or the dock below it
+	dock: dock,
 
 	handleDrawRequest: function(requestString, options) {
 		switch(requestString.toLowerCase()) {

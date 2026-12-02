@@ -49,6 +49,7 @@ const TAP = ['click', 'touchstart'];
 
 export class TitleScreen {
 	private list: HTMLElement | null = null;
+	private chosen = false;
 
 	constructor(
 		private readonly screen: HTMLElement,
@@ -109,14 +110,19 @@ export class TitleScreen {
 				{ name: 'delete', title: this.texts.delete, press: () => this.askToDelete(slot, back, index) },
 			]));
 		}
-		// The back only shows a code; pressing it starts nothing
+		// The back only shows a code; pressing it starts nothing. A tap on a phone is a
+		// touch and then a click, and the game starts only once.
 		onPress(slot, (event) => {
 			if (event.target instanceof Element && event.target.closest('.infoSide') !== null) {
 				return;
 			}
-			this.actions.choose(index);
-			this.screen.classList.add('hidden');
-			setTimeout(() => this.screen.remove(), FADE_MS);
+			if (!this.chosen) {
+				this.chosen = true;
+				this.actions.choose(index);
+				this.screen.classList.add('hidden');
+				setTimeout(() => this.screen.remove(), FADE_MS);
+			}
+			return false;
 		}, TAP);
 		return slot;
 	}

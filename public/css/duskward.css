@@ -809,3 +809,155 @@ body.night {
 .tooltip .tipLine {
 	margin-top: 2px;
 }
+
+/** Phones held upright: the board fills the width (src/ui/fit.ts), and what sits
+    beside it on a computer lines up below it, in the dock (src/app/graphics/gameboard.js):
+    the experience bar, the keeper's status, then what can be pressed **/
+
+.portrait #gameContainer {
+	width: 498px;
+	margin-left: -249px;
+}
+
+.portrait .dock {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 10px;
+	width: 498px;
+	margin: 8px auto 0;
+	transition: opacity 1s linear;
+}
+
+/* The dock comes and goes with the board, right before it */
+.portrait .gameBoard.hidden + .dock {
+	opacity: 0;
+}
+
+.portrait .dock > * {
+	position: relative;
+	top: auto;
+	right: auto;
+	bottom: auto;
+	left: auto;
+}
+
+/* The experience bar across the top, at night, as it slides out beside the board on a computer */
+.portrait .dock > .xpBar {
+	order: 0;
+	width: 100%;
+	height: 12px;
+	box-sizing: border-box;
+	border: 2px solid;
+	border-radius: 6px;
+	overflow: hidden;
+	opacity: 0;
+	transform: none;
+	transition: opacity 600ms linear, border-color 1400ms linear;
+}
+
+.portrait.night .dock > .xpBar {
+	opacity: 1;
+	transform: none;
+}
+
+.portrait .dock > .xpBar .mask,
+.portrait .dock > .xpBar .nightSprite {
+	display: none;
+}
+
+.portrait .dock > .xpBar .fill {
+	z-index: 0;
+	top: 0;
+	height: 100% !important;
+	width: var(--fill, 0%);
+}
+
+/* The keeper: a row of hearts, then the shield, the sword, the ward and tonight's badge */
+.portrait .dock > .statusContainer {
+	order: 1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 6px;
+	width: 100%;
+	height: auto;
+}
+
+.portrait .statusContainer .hearts {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.portrait .statusContainer .shield {
+	position: relative;
+	top: auto;
+}
+
+.portrait .statusContainer .ward {
+	margin: 0 2px;
+}
+
+.portrait .statusContainer .blessingBadge {
+	margin-top: 0;
+}
+
+/* Then what can be pressed: magic, the lasting effects, the dusk skills, and at night the items */
+.portrait .dock > .magic {
+	order: 2;
+	width: 44px;
+	height: 44px;
+}
+
+.portrait .dock > .states {
+	order: 3;
+	display: flex;
+	width: auto;
+	height: auto;
+}
+
+.portrait .dock > .duskSkills {
+	order: 4;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: auto;
+}
+
+.portrait .duskSkills .duskGauge {
+	height: 40px;
+	margin: 0;
+}
+
+.portrait .duskSkills .skillList {
+	display: flex;
+	gap: 6px;
+}
+
+.portrait .duskSkills .skill {
+	margin: 0;
+	padding: 10px 8px;
+	white-space: nowrap;
+}
+
+.portrait .dock > .inventory {
+	order: 5;
+	margin-left: auto;
+	height: 44px;
+	padding: 0 2px 0 0;
+	border-width: 2px;
+	border-radius: 24px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 600ms linear, background-color 1400ms linear, border-color 1400ms linear;
+}
+
+.portrait.night .dock > .inventory {
+	bottom: auto;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.portrait .dock > .inventory.hidden {
+	opacity: 0 !important;
+}

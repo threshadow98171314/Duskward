@@ -12,15 +12,13 @@ import { Notices } from '../../ui/notices.ts';
 import { TitleScreen } from '../../ui/title.ts';
 import { EndScreen } from '../../ui/ending.ts';
 import { MenuBar } from '../../ui/menu.ts';
+import { fitPortrait, fitScreen } from '../../ui/fit.ts';
 import State from '../gamestate.js';
 import GameBoard from '../gameboard.js';
 import Settings from '../settings.js';
 
-var MIN_SCREEN_WIDTH = 600, MIN_SCREEN_HEIGHT = 650, PORTRAIT_HEIGHT = 725;
-
 var textStore;
 var _ww = null, _wh = null;
-var currentScale = null;
 // The keeper's status beside the board, and the words that come up over it (src/ui)
 var status = null;
 var notices = null;
@@ -208,33 +206,46 @@ function savedGame(slotInfo) {
 // The menu bar along the bottom of the page (src/ui/menu.ts); there is only the one
 var menuBar = null;
 
-// The game is scaled down to fit a small window, by a rule in a style sheet of its own
+// The game is scaled down to fit a small window, by rules in a style sheet of their
+// own (src/ui/fit.ts). On a phone held upright, the game fills the width and sits in
+// the middle of the screen; the title fits as it does anywhere else.
 var scaleSheet = null;
+var scaleRules = null;
 var listeningToResize = false;
 function scaleToViewport() {
-	var widthScale = document.documentElement.clientWidth / MIN_SCREEN_WIDTH,
-		heightScale = document.documentElement.clientHeight /
-			(GameBoard.options.mobile ? PORTRAIT_HEIGHT : MIN_SCREEN_HEIGHT);
+	var width = document.documentElement.clientWidth,
+		height = document.documentElement.clientHeight;
+	var rules = [];
+	var screenScale = fitScreen(width, height);
+	if(GameBoard.options.mobile) {
+		if(screenScale < 1) {
+			rules.push(scaled('#loadingScreen', screenScale));
+		}
+		var fit = fitPortrait(width, height);
+		rules.push('#gameContainer { top: ' + fit.top + 'px; transform-origin: 50% 0 0; transform: scale(' + fit.scale + '); }');
+	} else if(screenScale < 1) {
+		rules.push(scaled('#loadingScreen, #gameContainer', screenScale));
+	}
 
 	if(!scaleSheet) {
 		var style = document.createElement('style');
 		document.head.appendChild(style);
 		scaleSheet = style.sheet;
 	}
-
-	var minScale = Math.min(widthScale, heightScale);
-	if(minScale != currentScale && minScale < 1) {
-		currentScale = minScale;
-		if(scaleSheet.cssRules.length > 0) {
-			scaleSheet.deleteRule(0);
-		}
-		scaleSheet.insertRule('#loadingScreen, #gameContainer { transform-origin: 50% 0 0; transform: scale(' + minScale + '); }', 0);
-	} else if(minScale != currentScale && currentScale != null) {
-		currentScale = null;
-		if(scaleSheet.cssRules.length > 0) {
-			scaleSheet.deleteRule(0);
-		}
+	if(rules.join() == scaleRules) {
+		return;
 	}
+	scaleRules = rules.join();
+	while(scaleSheet.cssRules.length > 0) {
+		scaleSheet.deleteRule(0);
+	}
+	rules.forEach(function(rule, i) {
+		scaleSheet.insertRule(rule, i);
+	});
+}
+
+function scaled(selector, scale) {
+	return selector + ' { transform-origin: 50% 0 0; transform: scale(' + scale + '); }';
 }
 
 function activateHyperspace() {
@@ -287,7 +298,7 @@ var Graphics = {
 
 		BoardGraphics.init();
 		WorldGraphics.init({ plan: opts.plan });
-		status = new StatusBar(BoardGraphics.el(), WorldGraphics.element());
+		status = new StatusBar(BoardGraphics.dock(), WorldGraphics.element());
 		notices = new Notices(WorldGraphics.element(), BoardGraphics.el());
 		LootGraphics.init();
 		MagicGraphics.init();
@@ -512,6 +523,12 @@ var Graphics = {
 	// The board's element, which holds the world, the tiles and the interface beside them
 	board: function() {
 		return BoardGraphics.el();
+	},
+
+	// Where the interface beside the board goes: the board itself, or on a phone held
+	// upright, the dock below it
+	dock: function() {
+		return BoardGraphics.dock();
 	},
 
 	// The keeper's status: hearts, shield, sword, experience, the ward and tonight's

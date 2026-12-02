@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EventManager from '../src/app/eventmanager.js';
+import GameBoard from '../src/app/gameboard.js';
 import BoardGraphics from '../src/app/graphics/gameboard.js';
 import Settings from '../src/app/settings.js';
 
@@ -43,5 +44,41 @@ describe('the board on screen', () => {
 		speed = 0.75;
 		expect(draw('swap', swap)).toBeCloseTo(266.67);
 		expect(draw('clear', {})).toBe(400);
+	});
+});
+
+// On a phone held upright, what sits beside the board on a computer lines up below it
+describe('the dock below the board', () => {
+	beforeEach(() => {
+		document.body.innerHTML = '<div id="gameContainer"></div>';
+		document.body.className = '';
+		vi.spyOn(Settings, 'get').mockReturnValue(true);
+		EventManager.init();
+	});
+
+	afterEach(() => {
+		Object.assign(GameBoard.options, { mobile: false });
+		document.body.className = '';
+		vi.restoreAllMocks();
+	});
+
+	it('is the board itself on a computer', () => {
+		BoardGraphics.init();
+		expect(BoardGraphics.dock()).toBe(BoardGraphics.el());
+		expect(document.querySelector('.dock')).toBeNull();
+	});
+
+	it('comes right after the board on a phone held upright, and goes with it', () => {
+		Object.assign(GameBoard.options, { mobile: true });
+		BoardGraphics.init();
+		const dock = BoardGraphics.dock();
+		expect(document.body.classList.contains('portrait')).toBe(true);
+		expect(dock.className).toBe('dock');
+		expect(BoardGraphics.el().nextElementSibling).toBe(dock);
+
+		// A new game, a new board and dock
+		BoardGraphics.init();
+		expect(dock.isConnected).toBe(false);
+		expect(document.querySelectorAll('.gameBoard + .dock')).toHaveLength(1);
 	});
 });

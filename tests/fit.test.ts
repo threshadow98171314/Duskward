@@ -12,12 +12,12 @@ describe('fitting the window', () => {
 	it('fills the width of a phone held upright, and sits in the middle of the screen above the menu bar', () => {
 		const phone = fitPortrait(375, 812);
 		expect(phone.scale).toBeCloseTo(375 / 510);
-		expect(phone.top).toBe(50);
+		expect(phone.top).toBe(31);
 	});
 
 	it('fits the height of a short phone instead, from the top of the screen', () => {
 		const short = fitPortrait(360, 640);
-		expect(short.scale).toBeCloseTo(590 / 900);
+		expect(short.scale).toBeCloseTo(590 / 950);
 		expect(short.top).toBe(0);
 	});
 });

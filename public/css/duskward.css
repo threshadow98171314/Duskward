@@ -969,3 +969,12 @@ body.night {
 .portrait .dock > .inventory.hidden {
 	opacity: 0 !important;
 }
+
+/* What is pressed with a finger is drawn half as large again: the game is scaled to
+   about three quarters on a phone, and this brings the buttons to about 44 pixels on
+   its screen. The spells around the magic button grow with it. */
+.portrait .dock > .magic,
+.portrait .dock > .duskSkills,
+.portrait .dock > .inventory {
+	zoom: 1.5;
+}

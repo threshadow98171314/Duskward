@@ -10,9 +10,9 @@ export const SCREEN_HEIGHT = 650;
 
 // The game on a phone held upright: the board with a little room at its sides; and
 // the world, the board and the dock, with room for the dock's pieces to take a
-// second row each
+// second row each (its buttons are drawn larger, for fingers)
 export const PORTRAIT_WIDTH = 510;
-export const PORTRAIT_HEIGHT = 900;
+export const PORTRAIT_HEIGHT = 950;
 
 // The menu bar along the bottom of the screen, which the game does not cover
 export const MENU_BAR = 50;

@@ -33,6 +33,16 @@ export default defineConfig(
 		},
 	},
 	{
+		// The service worker, which the build fills in (src/platform/offline.ts)
+		files: ['src/platform/sw.js'],
+		extends: [js.configs.recommended],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'script',
+			globals: globals.serviceworker,
+		},
+	},
+	{
 		files: ['**/*.ts'],
 		extends: [js.configs.recommended, tseslint.configs.recommended],
 	},

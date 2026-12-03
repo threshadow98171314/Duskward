@@ -50,17 +50,28 @@ class FakeContext {
 	}
 }
 
+// Files that cannot come: no network (and never kept), or not there
+const unreachable = new Set<string>();
+const missing = new Set<string>();
+
 class FakeRequest {
 	url = '';
+	status = 0;
 	response: string | null = null;
 	responseType = '';
 	onload: (() => void) | null = null;
+	onerror: (() => void) | null = null;
 	open(_method: string, url: string): void {
 		this.url = url;
 	}
 	send(): void {
 		requested.push(this.url);
 		setTimeout(() => {
+			if (unreachable.has(this.url)) {
+				this.onerror?.();
+				return;
+			}
+			this.status = missing.has(this.url) ? 404 : 200;
 			this.response = this.url;
 			this.onload?.();
 		}, DOWNLOAD_MS);
@@ -112,6 +123,8 @@ beforeEach(() => {
 	requested = [];
 	started = [];
 	played = [];
+	unreachable.clear();
+	missing.clear();
 	vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('probably');
 });
 
@@ -134,6 +147,16 @@ describe('the sounds, with Web Audio', () => {
 		expect(music()).toEqual([]);
 		expect(GameAudio.isReady()).toBe(false);
 
+		vi.advanceTimersByTime(DOWNLOAD_MS);
+		expect(GameAudio.isReady()).toBe(true);
+	});
+
+	it('give up at once on a sound that cannot come, so that the game does not wait for it', async () => {
+		const { GameAudio } = await loadGame();
+		unreachable.add('audio/click.ogg');
+		missing.add('audio/heal.ogg');
+		vi.spyOn(console, 'log').mockImplementation(() => {});
+		GameAudio.init();
 		vi.advanceTimersByTime(DOWNLOAD_MS);
 		expect(GameAudio.isReady()).toBe(true);
 	});

@@ -5,7 +5,7 @@ import Graphics from '../src/app/graphics/graphics.js';
 import SettingsPanel from '../src/app/graphics/settings.js';
 import Settings from '../src/app/settings.js';
 import TextStore from '../src/app/textStore.js';
-import { settingsList } from '../src/ui/settings.ts';
+import { installRow, settingsList } from '../src/ui/settings.ts';
 
 function press(target: Element) {
 	target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -92,5 +92,48 @@ describe('the settings', () => {
 		expect(document.body.classList.contains('patterns')).toBe(true);
 		press(panel.querySelector('.recordsClose') as Element);
 		expect(held).toEqual(['hold', 'letGo']);
+	});
+
+	it('show how to install the game: a button where the browser installs it, Safari’s way, or that it is done', () => {
+		const texts = { label: 'Install', note: 'Play offline', button: 'Install now', safari: 'Share, then Add', installed: 'Done' };
+		const installs: string[] = [];
+		const row = installRow(texts, 'button', () => installs.push('install'));
+		expect(row.dataset.setting).toBe('install');
+		expect(row.querySelector('.settingsNote')?.textContent).toBe('Play offline');
+		press(row.querySelector('li') as Element);
+		expect(installs).toEqual(['install']);
+		expect(installRow(texts, 'safari', () => {}).querySelector('.settingsHow')?.textContent).toBe('Share, then Add');
+		expect(installRow(texts, 'installed', () => {}).querySelector('.settingsHow')?.textContent).toBe('Done');
+	});
+
+	// Last, as the page stays offered and installed after it
+	it('offer to install the game at the foot of the panel once the browser can, and say when it is done', async () => {
+		const texts = new TextStore('zh-TW');
+		vi.spyOn(Graphics, 'getText').mockImplementation((...args: unknown[]) => texts.get(...(args as [string])));
+		const added: HTMLElement[] = [];
+		vi.spyOn(Graphics, 'addToMenu').mockImplementation((part: HTMLElement) => { added.push(part); });
+		EventManager.init();
+		GameOptions.load();
+		SettingsPanel.init();
+		press(added[0].querySelector('li') as Element);
+		const panel = document.querySelector('body > .records.settingsPanel') as HTMLElement;
+		// This browser has not offered to install it
+		expect(panel.querySelector('[data-setting="install"]')).toBeNull();
+
+		const prompted: string[] = [];
+		window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+			prompt: async () => {
+				prompted.push('prompt');
+			},
+			userChoice: Promise.resolve({ outcome: 'accepted' }),
+		}));
+		const row = panel.querySelector('[data-setting="install"]') as HTMLElement;
+		expect(row.querySelector('.settingsName')?.textContent).toBe('安裝到裝置');
+		expect(row.querySelector('li')?.textContent).toBe('安裝');
+		press(row.querySelector('li') as Element);
+		await vi.advanceTimersByTimeAsync(10);
+		expect(prompted).toEqual(['prompt']);
+		expect(panel.querySelector('[data-setting="install"] .settingsHow')?.textContent).toBe('已經裝好了。');
+		press(panel.querySelector('.recordsClose') as Element);
 	});
 });

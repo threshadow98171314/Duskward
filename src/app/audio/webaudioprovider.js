@@ -62,7 +62,16 @@ function loadSound(sound, basePath, format, callback, partNum) {
 	}
 	request.open("GET", basePath + "audio/" + sound.file + (isPart ? "-" + partNum : "") + "." + format, true);
 	request.responseType = "arraybuffer";
+	// A sound that cannot come (offline, and never kept) is given up at once, so that
+	// the game does not wait for it
+	var failed = function() {
+		callback(sound.file, true);
+	};
 	request.onload = function() {
+		if(request.status >= 400) {
+			failed();
+			return;
+		}
 		context.decodeAudioData(request.response, function(buffer) {
 			if(isPart) {
 				sound.partsBuffer[partNum] = buffer;
@@ -70,8 +79,9 @@ function loadSound(sound, basePath, format, callback, partNum) {
 				sound.buffer = buffer;
 			}
 			soundLoaded(sound, callback, isPart ? partNum : null);
-		});
+		}, failed);
 	};
+	request.onerror = failed;
 	request.send();
 }
 

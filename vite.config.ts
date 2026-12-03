@@ -1,5 +1,9 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { fillWorker, filesToKeep } from './src/platform/offline.ts';
 
 // Debug-only elements in index.html carry a nodeploy attribute and stay out of builds
 function stripDebugElements(): Plugin {
@@ -12,10 +16,44 @@ function stripDebugElements(): Plugin {
 	};
 }
 
+// Every file in a folder and the folders in it, as paths from the folder
+function filesIn(folder: string): string[] {
+	return readdirSync(folder).flatMap((name) => {
+		const path = join(folder, name);
+		return statSync(path).isDirectory() ? filesIn(path).map((file) => join(name, file)) : [name];
+	});
+}
+
+// The game plays without the network once it has been opened: the build writes out
+// the service worker (src/platform/sw.js) with the files it keeps, and a version
+// that changes whenever any of them does
+function offlineWorker(): Plugin {
+	let root = '';
+	let outDir = '';
+	return {
+		name: 'duskward:offline',
+		apply: 'build',
+		configResolved(config) {
+			root = config.root;
+			outDir = resolve(config.root, config.build.outDir);
+		},
+		closeBundle() {
+			const files = filesToKeep(filesIn(outDir).map((file) => relative(outDir, join(outDir, file))));
+			const hash = createHash('sha256');
+			for (const file of files) {
+				hash.update(file);
+				hash.update(readFileSync(join(outDir, file)));
+			}
+			const source = readFileSync(join(root, 'src', 'platform', 'sw.js'), 'utf8');
+			writeFileSync(join(outDir, 'sw.js'), fillWorker(source, hash.digest('hex').slice(0, 12), files));
+		},
+	};
+}
+
 export default defineConfig({
 	// Relative URLs, so the build works from any path (GitHub Pages serves it under /Duskward/)
 	base: './',
-	plugins: [stripDebugElements()],
+	plugins: [stripDebugElements(), offlineWorker()],
 	server: {
 		// Saves live in localStorage, which is per origin: keep the port the old dev server used
 		port: 8140,

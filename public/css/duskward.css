@@ -467,6 +467,14 @@ body.night {
 	color: #fff;
 }
 
+/* How to install the game, where there is no button for it (src/ui/settings.ts) */
+.settingsHow {
+	flex: 0 1 45%;
+	font-size: 12px;
+	text-align: right;
+	color: #ffd27a;
+}
+
 /* With the colourblind patterns on, each kind of material that flies off the board
    wears its own marks too, as in the village (src/render/patterns.ts) */
 .patterns .resourceEffect.wood {

@@ -1,7 +1,8 @@
-"""Generates Duskward's title image, badge and favicon from tile glyphs.
+"""Generates Duskward's title image, badge, favicon and app icons from tile glyphs.
 
 Every letter is drawn as a grid of bordered tiles in the game's resource
 colours. Tile colours drift from light (left) to dark (right), like dusk.
+The app icons, for installing the game, are the title's D over the dusk.
 
 Usage: python tools/brandgen.py
 """
@@ -86,6 +87,10 @@ BADGE_GLYPH = ["XXXXX.",
 
 CELL_ROWS = 9
 
+# The dusk the story opens on (.storyIntro in the style sheet), top to bottom
+DUSK = [(0.0, (0x1d, 0x16, 0x31)), (0.45, (0x3d, 0x25, 0x47)), (0.75, (0x8c, 0x4a, 0x4f)), (1.0, (0xd9, 0x82, 0x4b))]
+SHADOW = (0x12, 0x0c, 0x1e)
+
 
 def layout(word):
     """Returns the set of (col, row) tiles for a word, and its size in tiles."""
@@ -139,6 +144,36 @@ def draw_tiles(px, colours, ox, oy, pitch, border):
     for (col, row), colour in colours.items():
         x, y = ox + col * pitch, oy + row * pitch
         rect(px, x + border, y + border, x + pitch, y + pitch, colour)
+
+
+def blend(px, x0, y0, x1, y1, colour, alpha):
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            old = px[y][x]
+            px[y][x] = tuple(round(o + (n - o) * alpha) for o, n in zip(old[:3], colour)) + (old[3],)
+
+
+def dusk(t):
+    for (t0, c0), (t1, c1) in zip(DUSK, DUSK[1:]):
+        if t <= t1:
+            f = (t - t0) / (t1 - t0)
+            return tuple(round(a + (b - a) * f) for a, b in zip(c0, c1))
+    return DUSK[-1][1]
+
+
+def round_corners(px, radius):
+    """Clears the corners outside a rounded square, smoothing the curve."""
+    size, samples = len(px), 4
+    for y in range(size):
+        for x in range(size):
+            inside = 0
+            for sy in range(samples):
+                for sx in range(samples):
+                    px_, py_ = x + (sx + 0.5) / samples, y + (sy + 0.5) / samples
+                    cx, cy = min(max(px_, radius), size - radius), min(max(py_, radius), size - radius)
+                    inside += (px_ - cx) ** 2 + (py_ - cy) ** 2 <= radius ** 2
+            if inside < samples ** 2:
+                px[y][x] = px[y][x][:3] + (round(255 * inside / samples ** 2),)
 
 
 def png_bytes(px):
@@ -199,13 +234,40 @@ def make_icon(size, pitch, border):
     return png_bytes(px)
 
 
+def make_app_icon(size, pitch, rounded):
+    """The title's D, in the title's colours, over the dusk. Rounded for browsers and
+    computers; to the edges for phones, which cut an icon to their own shape (a phone
+    may cut it to a circle 80% as wide, which the D's corners stay inside)."""
+    tiles, cols, _ = layout("Duskward")
+    colours = {tile: c for tile, c in colour_tiles(tiles, cols, seed=7).items() if tile[0] < len(GLYPHS["D"][0])}
+    border = max(1, round(pitch * 3 / 14))
+    px = [[dusk(y / (size - 1)) + (255,) for _ in range(size)] for y in range(size)]
+    w, h = len(GLYPHS["D"][0]) * pitch + border, CELL_ROWS * pitch + border
+    ox, oy = (size - w) // 2, (size - h) // 2
+    # A shadow below and to the right lifts the D off the sky
+    shade = max(1, pitch // 6)
+    for (col, row) in colours:
+        x, y = ox + col * pitch + shade, oy + row * pitch + shade
+        blend(px, x, y, x + pitch + border, y + pitch + border, SHADOW, 0.45)
+    draw_tiles(px, colours, ox, oy, pitch, border)
+    if rounded:
+        round_corners(px, size * 0.18)
+    return png_bytes(px)
+
+
 def main():
+    icons = ROOT / "public" / "icons"
     outputs = {
         ROOT / "public" / "img" / "title.png": make_title(),
         ROOT / "public" / "img" / "badge.png": make_badge(),
         ROOT / "public" / "favicon.ico": ico_bytes([(16, make_icon(16, 2, 0)), (32, make_icon(32, 4, 1))]),
+        icons / "icon-192.png": make_app_icon(192, 16, rounded=True),
+        icons / "icon-512.png": make_app_icon(512, 44, rounded=True),
+        icons / "maskable-512.png": make_app_icon(512, 36, rounded=False),
+        icons / "apple-touch-icon.png": make_app_icon(180, 15, rounded=False),
     }
     for path, data in outputs.items():
+        path.parent.mkdir(exist_ok=True)
         path.write_bytes(data)
         print(f"wrote {path.relative_to(ROOT)} ({len(data)} bytes)")
 

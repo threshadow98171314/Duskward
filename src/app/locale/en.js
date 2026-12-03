@@ -141,6 +141,11 @@ export default {
 	SETTING_MOUSE_TIPS_NOTE: 'Rest the mouse on something to see what it is.',
 	SETTING_PATTERNS: 'Colourblind patterns',
 	SETTING_PATTERNS_NOTE: 'Marks each special tile with a sign in its corner (a powder keg shows its moves left), and gives each material its own pattern.',
+	INSTALL: 'Install the game',
+	INSTALL_NOTE: 'Open it from your home screen, and play without a network.',
+	INSTALL_BUTTON: 'Install',
+	INSTALL_SAFARI: 'In Safari, tap Share, then Add to Home Screen.',
+	INSTALL_DONE: 'Installed.',
 	// The dusk choice
 	OMEN: 'Tonight\'s omen: {0}',
 	OMEN_NAMES: {

@@ -12,6 +12,8 @@ https://threshadow98171314.github.io/Duskward/
 
 每次推送到 `main`，GitHub Actions 會先跑型別檢查、程式檢查、測試和建置，全部通過才部署到 GitHub Pages（見 `.github/workflows/pages.yml`）。線上版不含左上角的除錯按鈕。
 
+線上版可以裝在裝置上：在設定面板按「安裝到裝置」，iPhone 和 iPad 則用 Safari 的「分享 → 加入主畫面」。打開過一次之後，沒有網路也能玩；聲音在第一次播放時存下。
+
 ## 在本機執行
 
 需要 Node.js 20.19 以上（建議 22）。第一次先安裝套件：
@@ -54,13 +56,13 @@ npm run dev
 | `src/core/` | 規則核心（TypeScript）：盤面、時間、收穫、成長、戰鬥數值、戰場（主角與怪物的移動和戰鬥）、可指定種子的亂數和模擬，不碰畫面 |
 | `src/content/` | 遊戲內容的資料：資源、建築、道具、法術與暮光技、怪物，以及美術工具寫出的精靈圖清單，載入時會檢查 |
 | `src/render/` | 新的繪製層（TypeScript、canvas）：盤面、天空、建築、角色、特效與兩個魔王 |
-| `src/platform/` | 用 TypeScript 新寫的平台層，目前有存檔版本與升級 |
+| `src/platform/` | 用 TypeScript 新寫的平台層：存檔版本與升級、離線用的 service worker（建置時由 `vite.config.ts` 填進檔案清單），以及安裝成應用程式 |
 | `src/ui/` | 新的介面元件（TypeScript）：狀態列、道具與法術按鈕、標題畫面、選單、劇情與抉擇、教學的光圈、滑鼠提示、錯誤復原畫面、畫面縮放（手機直拿時盤面填滿寬度），以及照精靈圖清單產生的介面圖示樣式 |
 | `src/vendor/` | 沿用的第三方程式：Base64 |
 | `public/` | 原樣發布的 CSS、圖片和音效 |
 | `tests/` | Vitest 測試 |
 | `docs/` | 設計文件和架構規劃 |
-| `tools/brandgen.py` | 產生標題圖、徽章和 favicon |
+| `tools/brandgen.py` | 產生標題圖、徽章、favicon 和安裝用的圖示（`public/icons/`） |
 | `tools/art/` | 美術工具：用 `python tools/art/build.py` 組裝精靈圖，`legacy/` 保留原作的圖和原始檔 |
 | `.github/workflows/pages.yml` | 檢查並部署到 GitHub Pages 的流程 |
 
@@ -82,6 +84,7 @@ npm run dev
 - 平衡調整：長連鎖會逐漸收斂，動畫越連越快、點盤面可快轉；白天一步收齊四種以上資源會觸發豐收加成
 - 新建築：守夜燈塔、黎明祭壇（各 3 級）
 - 全新的彩色像素美術：暖色介面、天空與遠山、資源方塊、主角、所有建築與介面圖示
+- 手機直拿時盤面放大到整個寬度，狀態排在盤面下方；可以安裝成應用程式，離線也能玩；音樂改在開始遊戲後才下載
 - 建置改用 Vite 和 ES 模組，加入自動測試；存檔加上版本號，匯入代碼會先檢查
 - 圖片和音效改讀 repo 內的檔案，不再依賴原作的 CDN
 - 移除 Google Analytics 追蹤碼、分享按鈕、捐款連結和 doublespeak logo

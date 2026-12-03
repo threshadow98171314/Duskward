@@ -141,6 +141,11 @@ export default {
 	SETTING_MOUSE_TIPS_NOTE: '滑鼠停在東西上，就會說明那是什麼。',
 	SETTING_PATTERNS: '色盲輔助圖樣',
 	SETTING_PATTERNS_NOTE: '特殊方塊的角落加上符號（火藥桶標出還剩幾步），每種材料也加上自己的花紋。',
+	INSTALL: '安裝到裝置',
+	INSTALL_NOTE: '裝好之後，從主畫面就能打開，沒有網路也能玩。',
+	INSTALL_BUTTON: '安裝',
+	INSTALL_SAFARI: '在 Safari 按「分享」，再選「加入主畫面」。',
+	INSTALL_DONE: '已經裝好了。',
 	// The dusk choice
 	OMEN: '今晚的預兆：{0}',
 	OMEN_NAMES: {

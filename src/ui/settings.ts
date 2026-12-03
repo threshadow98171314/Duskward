@@ -3,6 +3,7 @@
 // out ('chosen': the page's 'selected' frames whatever it is on). Choosing one says
 // so at once; the panel stays open for the next.
 
+import type { InstallWay } from '../platform/install.ts';
 import { element, onPress } from './dom.ts';
 
 const TAP = ['click', 'touchstart'];
@@ -38,4 +39,34 @@ export function settingsList(settings: Setting[], onChange: (key: string, value:
 		row.dataset.setting = setting.key;
 		return row;
 	}));
+}
+
+// Installing the game as an app (src/platform/install.ts)
+export interface InstallTexts {
+	label: string;
+	note: string;
+	button: string;
+	safari: string;
+	installed: string;
+}
+
+// The row at the foot of the panel for installing the game: a button where the
+// browser installs it, how to in Safari on an iPhone or iPad, or that it is done
+export function installRow(texts: InstallTexts, way: Exclude<InstallWay, 'none'>, onInstall: () => void): HTMLElement {
+	const label = element('div', 'settingsLabel', element('div', 'settingsName', texts.label),
+		element('div', 'settingsNote', texts.note));
+	let how: HTMLElement;
+	if (way === 'button') {
+		const button = element('li', '', texts.button);
+		onPress(button, () => {
+			onInstall();
+			return false;
+		}, TAP);
+		how = element('ul', 'settingsChoices', button);
+	} else {
+		how = element('div', 'settingsHow', way === 'safari' ? texts.safari : texts.installed);
+	}
+	const row = element('div', 'settingsRow', label, how);
+	row.dataset.setting = 'install';
+	return row;
 }

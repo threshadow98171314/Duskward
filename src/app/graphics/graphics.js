@@ -12,13 +12,15 @@ import { Notices } from '../../ui/notices.ts';
 import { TitleScreen } from '../../ui/title.ts';
 import { EndScreen } from '../../ui/ending.ts';
 import { MenuBar } from '../../ui/menu.ts';
-import { fitPortrait, fitScreen } from '../../ui/fit.ts';
+import { fitGame, fitPortrait, fitScreen } from '../../ui/fit.ts';
 import State from '../gamestate.js';
 import GameBoard from '../gameboard.js';
 import Settings from '../settings.js';
 
 var textStore;
 var _ww = null, _wh = null;
+// At the edges of the sky the sun or moon hangs this far above the ground
+var SUN_LOW_ABOVE = 80;
 // The keeper's status beside the board, and the words that come up over it (src/ui)
 var status = null;
 var notices = null;
@@ -206,9 +208,9 @@ function savedGame(slotInfo) {
 // The menu bar along the bottom of the page (src/ui/menu.ts); there is only the one
 var menuBar = null;
 
-// The game is scaled down to fit a small window, by rules in a style sheet of their
-// own (src/ui/fit.ts). On a phone held upright, the game fills the width and sits in
-// the middle of the screen; the title fits as it does anywhere else.
+// The title and the game are scaled down to fit a small window, by rules in a style
+// sheet of their own (src/ui/fit.ts). On a phone held upright, the game fills the
+// width and sits in the middle of the screen.
 var scaleSheet = null;
 var scaleRules = null;
 var listeningToResize = false;
@@ -217,14 +219,14 @@ function scaleToViewport() {
 		height = document.documentElement.clientHeight;
 	var rules = [];
 	var screenScale = fitScreen(width, height);
+	if(screenScale < 1) {
+		rules.push(scaled('#loadingScreen', screenScale));
+	}
 	if(GameBoard.options.mobile) {
-		if(screenScale < 1) {
-			rules.push(scaled('#loadingScreen', screenScale));
-		}
 		var fit = fitPortrait(width, height);
 		rules.push('#gameContainer { top: ' + fit.top + 'px; transform-origin: 50% 0 0; transform: scale(' + fit.scale + '); }');
-	} else if(screenScale < 1) {
-		rules.push(scaled('#loadingScreen, #gameContainer', screenScale));
+	} else if(fitGame(width, height) < 1) {
+		rules.push(scaled('#gameContainer', fitGame(width, height)));
 	}
 
 	if(!scaleSheet) {
@@ -343,11 +345,18 @@ var Graphics = {
 	addToMenu: function(part) {
 		menuBar.add(part);
 	},
+
+	// Puts the menu bar away, if it is open
+	closeMenu: function() {
+		menuBar.close();
+	},
 	
-	// The sun or moon climbs to the middle of the sky and sinks again as the day goes on
+	// The sun or moon climbs to the top of the sky at midday, and sinks again towards
+	// the mountains as the day goes on
 	moveCelestial: function(entity) {
 		var pos = entity.p();
-		var height = (Math.abs(pos - Graphics.worldWidth() / 2) / (Graphics.worldWidth() / 2)) * 30;
+		var low = Graphics.worldHeight() - SUN_LOW_ABOVE;
+		var height = (Math.abs(pos - Graphics.worldWidth() / 2) / (Graphics.worldWidth() / 2)) * low;
 		WorldGraphics.sky().moveSun(pos, Math.floor(height), CELESTIAL_MOVE);
 	},
 

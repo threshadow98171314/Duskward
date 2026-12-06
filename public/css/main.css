@@ -699,9 +699,11 @@ body.paused:before {
 }
 
 /** Game Board **/
+/* From the top: the place for the story's boxes (120px, see .journal), the world
+   (160px, see .world), then the board */
 .gameBoard {
 	position: relative;
-	margin: 110px auto 0px;
+	margin: 282px auto 0px;
 	border: 2px solid;
 	padding: 2px;
 	opacity: 1;
@@ -768,9 +770,9 @@ body.paused:before {
 .world {
 	position: absolute;
 	z-index: 2;
-	top: -112px;
+	top: -162px;
 	width: 100%;
-	height: 110px;
+	height: 160px;
 	overflow: hidden;
 }
 
@@ -795,7 +797,7 @@ body.paused:before {
 	position: absolute;
 	z-index: 3;
 	left: 0;
-	top: -112px;
+	top: -162px;
 	pointer-events: none;
 }
 

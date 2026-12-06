@@ -9,13 +9,13 @@ import { EclipseView } from '../render/eclipse.ts';
 // (src/render/effects.ts). What it does and when is up to the field
 // (src/core/field.ts).
 
+// Where it hangs, and where its shadow drops from (just under it), its gaze lands
+// (on the keeper) and lantern light comes up at it (from the board): measured up from
+// the ground at the bottom of the world, so that a taller sky leaves them as they were
 var SIZE = 64;
-var TOP = 6;
-// Its shadow drops from just under it, its gaze lands on the keeper, and lantern
-// light comes up at it from the board
-var DROPS_FROM = 66;
-var KEEPER_Y = 96;
-var BOARD_Y = 110;
+var TOP_ABOVE = 104;
+var DROPS_ABOVE = 44;
+var KEEPER_ABOVE = 14;
 
 var view = null;
 var timers = [];
@@ -24,8 +24,12 @@ function later(callback, delay) {
 	timers.push(setTimeout(callback, delay));
 }
 
+function ground() {
+	return Graphics.worldHeight();
+}
+
 function center() {
-	return { x: Graphics.worldWidth() / 2, y: TOP + SIZE / 2 };
+	return { x: Graphics.worldWidth() / 2, y: ground() - TOP_ABOVE + SIZE / 2 };
 }
 
 export default {
@@ -49,7 +53,7 @@ export default {
 			for(var i = 0; i < 6; i++) {
 				xs.push(center().x + (i - 2.5) * 14);
 			}
-			Graphics.effects().shadowRain(xs, DROPS_FROM);
+			Graphics.effects().shadowRain(xs, ground() - DROPS_ABOVE);
 			view.feel('flare', 600);
 			break;
 		case 'eclipseLight':
@@ -65,7 +69,7 @@ export default {
 	land: function(name, keeperX) {
 		if(name == 'gaze') {
 			if(view != null) {
-				Graphics.effects().ray('black', center(), { x: keeperX, y: KEEPER_Y }, 300);
+				Graphics.effects().ray('black', center(), { x: keeperX, y: ground() - KEEPER_ABOVE }, 300);
 			}
 			E.trigger('explodeFire');
 		} else if(name == 'eclipseLight') {
@@ -79,7 +83,7 @@ export default {
 			return;
 		}
 		var from = center();
-		Graphics.effects().ray('lantern', from, { x: from.x + (Math.random() - 0.5) * 40, y: BOARD_Y }, 400);
+		Graphics.effects().ray('lantern', from, { x: from.x + (Math.random() - 0.5) * 40, y: ground() }, 400);
 		view.feel('struck', 300);
 		E.trigger('sunBurst');
 	},

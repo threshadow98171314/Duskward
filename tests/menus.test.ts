@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EndScreen } from '../src/ui/ending.ts';
 import { difficultyMenu, languageMenu, MenuBar, recordsMenu, settingsMenu, VolumeSliders } from '../src/ui/menu.ts';
-import { bestiaryList, journalList, openRecord } from '../src/ui/records.ts';
+import { bestiaryList, journalList, openRecord, placeRecord, recordPlace } from '../src/ui/records.ts';
 import { TitleScreen } from '../src/ui/title.ts';
 
 const TEXTS = {
@@ -230,15 +230,55 @@ describe('the records', () => {
 		const list = bestiaryList([
 			{ known: true, name: 'Rat', stats: 'HP 5', line: 'Small.', sprite: 'rat' },
 			{ known: false, name: 'Wraith', stats: 'HP 50', line: 'Cold.', sprite: 'wraith' },
-			{ known: true, name: 'Dawnwyrm', stats: 'HP 400', line: 'Fallen.', boss: 'dragon' },
+			{ known: true, name: 'Dawnwyrm', stats: 'HP 400', line: 'Fallen.', sprite: 'dragonhead', row: 0 },
+			{ known: true, name: 'Eclipse', stats: 'HP 900', line: 'Hungry.', boss: 'eclipse' },
 		]);
-		const [rat, wraith, dragon] = [...list.children] as HTMLElement[];
+		const [rat, wraith, dragon, eclipse] = [...list.children] as HTMLElement[];
 		const sprite = rat.querySelector('.recordsSprite') as HTMLElement;
 		expect(sprite.style.backgroundImage).toContain('img/monsters.png');
 		expect(rat.querySelector('.recordsStats')?.textContent).toBe('HP 5');
 		expect(wraith.className).toBe('recordsEntry recordsMonster unknown');
 		expect(wraith.querySelector('.recordsName')?.textContent).toBe('？？？');
 		expect(wraith.querySelector('.recordsSprite')).toBeNull();
-		expect(dragon.querySelector('.recordsPicture')?.className).toBe('recordsPicture boss dragon');
+		expect(dragon.querySelector('.recordsSprite')?.getAttribute('style')).toContain('dragonsprite.png');
+		expect(eclipse.querySelector('.recordsPicture')?.className).toBe('recordsPicture boss eclipse');
+	});
+
+	it('show each monster walking on the spot, grown or shrunk to fill its picture', () => {
+		const list = bestiaryList([
+			{ known: true, name: 'Rat', stats: 'HP 5', line: 'Small.', sprite: 'rat' },
+			{ known: true, name: 'Rotwalker', stats: 'HP 4', line: 'Slow.', sprite: 'zombie' },
+			{ known: true, name: 'Dawnwyrm', stats: 'HP 400', line: 'Fallen.', sprite: 'dragonhead', row: 0 },
+		]);
+		const [rat, zombie, dragon] = [...list.querySelectorAll('.recordsSprite')] as HTMLElement[];
+		// The rat (40 by 13) walks along its second row, four steps of 40 pixels
+		expect(rat.style.getPropertyValue('--walk-from')).toBe('0px -3800px');
+		expect(rat.style.getPropertyValue('--walk-to')).toBe('-160px -3800px');
+		expect(rat.style.getPropertyValue('--walk-steps')).toBe('4');
+		expect(rat.style.transform).toBe('scale(1.6)');
+		// A small one grows no more than three times
+		expect(zombie.style.transform).toBe('scale(2)');
+		// The Dawnwyrm's head (81 by 30) moves along its first row, three steps
+		expect(dragon.style.getPropertyValue('--walk-from')).toBe('0px -1640px');
+		expect(dragon.style.getPropertyValue('--walk-steps')).toBe('3');
+		expect(parseFloat(dragon.style.transform.slice(6))).toBeCloseTo(64 / 81);
+	});
+
+	it('open beside the game where the page has room, on the right first, or else over the board', () => {
+		const board = { left: 400, top: 300, width: 480, height: 480 };
+		const page = { width: 1280, height: 800 };
+		// Room on the right
+		expect(recordPlace({ left: 360, top: 0, width: 560, height: 820 }, board, page, 50))
+			.toEqual({ left: 932, top: 12, width: 336, height: 726 });
+		// Only on the left
+		expect(recordPlace({ left: 700, top: 0, width: 560, height: 820 }, board, page, 50))
+			.toEqual({ left: 268, top: 12, width: 420, height: 726 });
+		// No room beside it, as on a phone: over the board
+		expect(recordPlace({ left: 0, top: 30, width: 375, height: 700 }, board, { width: 375, height: 812 }, 50)).toEqual(board);
+
+		const panel = openRecord(document.body, 'Bestiary', bestiaryList([]), 'Close', () => {});
+		placeRecord(panel, { left: 932, top: 12, width: 324, height: 726 });
+		expect(panel.className).toBe('records placed');
+		expect([panel.style.left, panel.style.top, panel.style.width, panel.style.height]).toEqual(['932px', '12px', '324px', '726px']);
 	});
 });

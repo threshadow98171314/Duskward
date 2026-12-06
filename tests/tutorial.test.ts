@@ -101,7 +101,6 @@ describe('the first day, shown step by step', () => {
 		expect(words()).toBe(say('TUTORIAL_HUNGER'));
 		press('.coachNext');
 		expect(Tutorial.step()).toBe('stockpile');
-		expect(box()?.classList.contains('below')).toBe(true);
 		expect(ring().style.left).toBe('10px');
 		press('.coachNext');
 		expect(Tutorial.step()).toBe('building');

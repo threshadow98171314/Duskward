@@ -37,6 +37,9 @@ const CLOUDS = [
 	{ frame: 1, y: 24, speed: 6, from: 170 },
 	{ frame: 0, y: 34, speed: 8, from: 420 },
 ];
+// The clouds' heights are for a sky this tall; a taller one spreads them out
+const CLOUDS_SKY = 110;
+
 // By night the clouds all but fade
 const NIGHT_CLOUDS = 0.35;
 // The ridges along the bottom of the sky, far to near
@@ -148,7 +151,7 @@ export class SkyView {
 		const width = SPRITES.clouds?.width ?? 0;
 		const span = this.size.width + width;
 		const along = ((cloud.from + width + cloud.speed * now / 1000) % span + span) % span;
-		return { x: along - width, y: cloud.y };
+		return { x: along - width, y: Math.round(cloud.y * this.size.height / CLOUDS_SKY) };
 	}
 
 	// How far night has fallen, and dusk: from 0 to 1

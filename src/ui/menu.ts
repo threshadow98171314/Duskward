@@ -22,6 +22,13 @@ export class MenuBar {
 		setTimeout(() => this.bar.classList.remove('closing'), CLOSING_MS);
 	}
 
+	// Puts the menu away, if it is open
+	close(): void {
+		if (this.bar.classList.contains('open')) {
+			this.toggle();
+		}
+	}
+
 	// Adds a part to the menu, at the end
 	add(part: HTMLElement): void {
 		this.bar.append(part);

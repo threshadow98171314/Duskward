@@ -93,7 +93,9 @@ body.night {
 	50% { opacity: 0.85; }
 }
 
-/** Journal entries from Sera **/
+/** Journal entries from Sera, and every other box of the story: in their own place at
+    the top of the game, above the world (see .gameBoard). A long one reaches down into
+    the sky, clear of the village. **/
 
 .journal {
 	position: absolute;
@@ -157,15 +159,9 @@ body.night {
 	color: #f0b866;
 }
 
-/* The tutorial's boxes (src/ui/story.ts): a button to go on, one to stop, and a
-   place at the bottom of the board, out of the way of what they point at in the world */
+/* The tutorial's boxes (src/ui/story.ts): a button to go on, and one to stop */
 .journal.coach {
 	cursor: default;
-}
-
-.journal.coach.below {
-	top: auto;
-	bottom: 6px;
 }
 
 .coachButtons {
@@ -313,6 +309,22 @@ body.night {
 	opacity: 0;
 }
 
+/* A record put beside the game, or over the board (src/ui/records.ts): its list fills
+   what is left of it under the title, down to the button */
+.records.placed {
+	display: flex;
+	flex-direction: column;
+	max-width: none;
+	box-sizing: border-box;
+	transform: none;
+}
+
+.records.placed .recordsList {
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none;
+}
+
 .recordsTitle {
 	color: #ffd27a;
 	font-size: 1.2em;
@@ -357,22 +369,36 @@ body.night {
 	opacity: 0.45;
 }
 
+/* A monster in the middle of its picture, walking on the spot */
 .recordsPicture {
 	flex: none;
-	width: 56px;
-	height: 56px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
 	overflow: hidden;
 	border-radius: 4px;
 	background: #1a1433;
 }
 
 .recordsSprite {
+	flex: none;
 	background-repeat: no-repeat;
-	transform-origin: top left;
+	image-rendering: pixelated;
+	transform-origin: center;
+	animation: recordsWalk var(--walk-ms, 640ms) steps(var(--walk-steps, 4)) infinite;
 }
 
-.recordsPicture.boss.dragon {
-	background: #1a1433 url(../img/dragonsprite.png) no-repeat -12px -1640px;
+@keyframes recordsWalk {
+	from { background-position: var(--walk-from); }
+	to { background-position: var(--walk-to); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.recordsSprite {
+		animation: none;
+	}
 }
 
 .recordsPicture.boss.eclipse {
@@ -505,14 +531,16 @@ body.night {
 
 /** The dusk choice **/
 
+/* A choice that holds the game (the dusk's blessings, the morning's building) lies
+   over the board, from its top, leaving the story's place and the world in sight */
 .duskChoice {
 	position: absolute;
 	z-index: 25;
-	top: 50%;
+	top: 292px;
 	left: 50%;
 	width: 92%;
 	max-width: 440px;
-	transform: translate(-50%, -50%);
+	transform: translateX(-50%);
 	padding: 16px;
 	border: 2px solid #f29a3a;
 	border-radius: 8px;
@@ -835,6 +863,23 @@ body.night {
 	width: 498px;
 	margin: 8px auto 0;
 	transition: opacity 1s linear;
+}
+
+/* The pause button sits on the menu bar, beside its button, clear of the story's
+   boxes at the top of the screen; paused, it stays in the middle as anywhere else */
+.portrait #pauseIcon {
+	position: fixed;
+	top: auto;
+	bottom: 10px;
+	right: 56px;
+	opacity: 0.5;
+}
+
+.portrait.paused #pauseIcon {
+	top: 50%;
+	bottom: auto;
+	right: 50%;
+	opacity: 1;
 }
 
 /* The dock comes and goes with the board, right before it */

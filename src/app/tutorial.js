@@ -111,7 +111,6 @@ var STEPS = [
 	{
 		id: 'stockpile',
 		next: true,
-		below: true,
 		text: function() {
 			return text('TUTORIAL_STOCKPILE');
 		},
@@ -121,7 +120,6 @@ var STEPS = [
 		// The building the keeper works towards next; asking for it first ends the step too
 		id: 'building',
 		next: true,
-		below: true,
 		prepare: function(data) {
 			var plan = asks.plan ? asks.plan() : null;
 			data.building = plan ? plan.next : null;
@@ -139,7 +137,6 @@ var STEPS = [
 	{
 		id: 'sun',
 		next: true,
-		below: true,
 		prepare: function(data) {
 			var clock = asks.clock ? asks.clock() : null;
 			data.left = clock ? clock.left : 0;
@@ -198,8 +195,7 @@ function begin(index) {
 	tour.close = StoryGraphics.coach({
 		text: step.text(data),
 		next: step.next ? text('TUTORIAL_NEXT') : undefined,
-		skip: text('TUTORIAL_SKIP'),
-		below: !!step.below
+		skip: text('TUTORIAL_SKIP')
 	}, function() {
 		if(tour === current) {
 			if(step.show) {

@@ -83,7 +83,8 @@ const MISSING_ALPHA = 0.18;
 const WAITING_ALPHA = 0.65;
 // The building the keeper works towards next shows faintly where it will stand
 const OUTLINE_ALPHA = 0.4;
-const STAR_TOP = 10;
+// The star over a building put first, measured up from the ground
+const STAR_ABOVE = 100;
 const STAR_FRAME_MS = 200;
 // A block in the stockpile, with its border; it fills or empties over a moment
 const BLOCK = 10;
@@ -100,7 +101,8 @@ const PILE_GROW_MS = 200;
 // It comes into view slowly, and goes quickly while a building is raised over it
 const PILE_HIDE_MS = 200;
 // The duskshards float this far below the top of the world, in the tower's lantern room
-const SHARDS_TOP = 35;
+// The duskshards in the tower, measured up from the ground
+const SHARDS_ABOVE = 75;
 const SHARD_FRAME_MS = 200;
 // The colour of each kind of material, by the level its tiles have reached
 const MATERIALS: Record<string, [number, string][]> = {
@@ -367,7 +369,7 @@ export class VillageView {
 			row: Math.min(this.shards.count, sprite.rows) - 1,
 			frame: Math.floor(now / SHARD_FRAME_MS) % sprite.frames,
 			left: Math.round(this.shards.x - sprite.width / 2),
-			top: SHARDS_TOP,
+			top: this.size.height - SHARDS_ABOVE,
 		};
 	}
 
@@ -714,7 +716,7 @@ export class VillageView {
 		}
 		const frame = Math.floor(now / STAR_FRAME_MS) % sprite.frames;
 		ctx.drawImage(sheet, sprite.x + frame * sprite.width, sprite.y, sprite.width, sprite.height,
-			Math.round(building.x - sprite.width / 2), STAR_TOP, sprite.width, sprite.height);
+			Math.round(building.x - sprite.width / 2), this.size.height - STAR_ABOVE, sprite.width, sprite.height);
 	}
 
 	// A building rests where it should: sunk away, lifted for its upgrade, or on the ground

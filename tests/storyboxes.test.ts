@@ -152,8 +152,8 @@ describe('the story boxes', () => {
 		expect(ends).toEqual(['closed']);
 		expect(parent.querySelector('.coach')).toBeNull();
 
-		// One that only tells: a button to go on, below the board; and the one that stops it all
-		boxes.enqueue((next) => boxes.coach({ ...line, next: 'Got it', below: true }, (end) => {
+		// One that only tells: a button to go on; and the one that stops it all
+		boxes.enqueue((next) => boxes.coach({ ...line, next: 'Got it' }, (end) => {
 			ends.push(end);
 			next();
 		}));
@@ -161,7 +161,6 @@ describe('the story boxes', () => {
 			ends.push(end);
 			next();
 		}));
-		expect(parent.querySelector('.coach')?.classList.contains('below')).toBe(true);
 		press(parent.querySelector('.coachNext') as Element);
 		vi.advanceTimersByTime(500);
 		press(parent.querySelector('.coachSkip') as Element);

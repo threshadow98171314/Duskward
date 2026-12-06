@@ -19,15 +19,14 @@ export interface DialogueLine {
 
 // A box of the tutorial: a line of dialogue that stays up until what it asks is done.
 // One that asks nothing has a button to go on; every one has a button that stops
-// the tutorial. It sits over the world, or below, at the bottom of the board, out
-// of the way of what it points at in the world.
+// the tutorial. Like every box, it sits in the story's place above the world, clear
+// of what it points at.
 export interface CoachLine {
 	speaker: string;
 	portrait: number;
 	text: string;
 	next?: string;
 	skip: string;
-	below?: boolean;
 }
 
 // How a box of the tutorial went: its buttons, or closed by the game
@@ -139,7 +138,7 @@ export class StoryBoxes {
 		buttons.append(element('div', 'coachSkip', line.skip));
 		const body = element('div', 'dialogueBody',
 			element('div', 'journalSpeaker', line.speaker), element('div', 'journalText', line.text), buttons);
-		const box = this.show(element('div', 'journal dialogue coach hidden' + (line.below ? ' below' : ''), portrait, body));
+		const box = this.show(element('div', 'journal dialogue coach hidden', portrait, body));
 		const listening = new AbortController();
 		let closed = false;
 		const close = (end: CoachEnd) => {

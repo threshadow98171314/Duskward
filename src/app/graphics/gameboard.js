@@ -25,8 +25,8 @@ var view = null;
 var effects = null;
 var flights = null;
 // The world sits this far above the board, and is this tall (see .world)
-var WORLD_TOP = 112;
-var WORLD_HEIGHT = 110;
+var WORLD_TOP = 162;
+var WORLD_HEIGHT = 160;
 // A long chain, a powder keg and the power tiles going off shake the board
 var LONG_CHAIN = 8;
 var tiles = [];

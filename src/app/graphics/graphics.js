@@ -16,6 +16,9 @@ import { fitGame, fitPortrait, fitScreen } from '../../ui/fit.ts';
 import State from '../gamestate.js';
 import GameBoard from '../gameboard.js';
 import Settings from '../settings.js';
+import { ACHIEVEMENTS } from '../../content/achievements.ts';
+import { earnedCount } from '../../core/achievements.ts';
+import { deviceStorage, readEarned } from '../../platform/achievements.ts';
 
 var textStore;
 var _ww = null, _wh = null;
@@ -620,6 +623,11 @@ var Graphics = {
 		title().show(Graphics.getText('SUBTITLE'), [0, 1, 2].map(function(slot) {
 			return savedGame(State.getSlotInfo(slot));
 		}));
+		// The achievements earned on this device, once there are any
+		var earned = earnedCount(ACHIEVEMENTS, readEarned(deviceStorage()));
+		if(earned > 0) {
+			title().note(Graphics.getText('ACHIEVEMENTS_COUNT', earned, Object.keys(ACHIEVEMENTS).length));
+		}
 	},
 	
 	// The board goes back to normal once the dragon is beaten, or day breaks

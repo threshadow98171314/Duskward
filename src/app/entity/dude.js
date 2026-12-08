@@ -84,7 +84,11 @@ dude.prototype.takeDamage = function(damage, damager) {
 		if(hadShield) {
 			Graphics.updateShield(this.shield, State.maxShield());
 		}
+		var lost = State.health - result.health;
 		State.health = result.health;
+		if(lost > 0) {
+			EventManager.trigger('keeperHurt', [lost]);
+		}
 		if(State.health == 0) {
 			EventManager.trigger('dudeDeath', [damager ? damager.options.monsterClass : "unknown"]);
 		}

@@ -110,11 +110,13 @@ INTERFACE_ICONS = {
     "menu": (0, 362, 40, 40, 1, 2, None),  # by day, then by night
     "volume.music": (0, 442, 35, 64, 1, 2, None),  # original art: by day, then by night
     "volume.effects": (0, 570, 35, 64, 1, 2, None),
+    "medal": (0, 699, 28, 30, 2, 1, ("earned", "locked")),  # an achievement's medal
     "spells": (0, 794, 40, 40, len(SPELL_ICONS), 2, SPELL_ICONS),  # by day, then by night
     "sword": (0, 951, 30, 30, 9, 2, None),  # a frame for each level: the meter, then its outline
 }
 
-# Original art on icons.png that nothing shows any more: the share and donate buttons, and the logo
+# Original art on icons.png that nothing shows any more: the share and donate buttons, and the logo.
+# The achievements' medals are drawn into the first of these.
 UNUSED_AREAS = [(0, 699, 528, 794), (200, 794, 528, 795)]
 
 # Areas of icons.png that are redrawn; the rest (volume sliders, dragon effects) is still original
@@ -156,6 +158,8 @@ def build_icons():
         place(icons.moon(frame), frame * 30, 921)
     place(icons.chest(False), 0, 1011)
     place(icons.chest(True), 0, 1037)
+    place(icons.medal(True), 0, 699)
+    place(icons.medal(False), 28, 699)
     return sheet
 
 

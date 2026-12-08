@@ -63,6 +63,10 @@ function rules(): IconRule[] {
 	}
 	icon('.star', { sprite: 'star' });
 
+	// An achievement's medal: gold once earned, grey until then
+	icon('.medal', { sprite: 'medal', frame: 'earned' });
+	move('.medal.locked', { sprite: 'medal', frame: 'locked' });
+
 	// The menu button
 	icon('.menuBtn', { sprite: 'menu' });
 	icon('.menuBtn .nightSprite', { sprite: 'menu', row: NIGHT });

@@ -1,5 +1,5 @@
 """Interface icons: hearts, equipment meters, items, spells and the lasting effects,
-sun and moon, and buttons.
+sun and moon, buttons, and the achievements' medals.
 
 Each function returns a Canvas at 1x; icons.png holds them at 2x in the slots
 the original stylesheet points at.
@@ -178,6 +178,22 @@ def star(frame):
     c.rect(1, 3, 6, 4, "u")
     c.rect(3, 3, 4, 4, "Y" if frame % 2 else "y")
     c.outline("U")
+    return c
+
+
+def medal(earned):
+    """An achievement's medal on its ribbon: gold once earned, grey stone until then."""
+    c = Canvas(14, 15)
+    left, right = ("r", "R") if earned else ("S", "K")
+    for dx in (0, 1):
+        c.line(3 + dx, 0, 5 + dx, 5, left)
+        c.line(9 + dx, 0, 7 + dx, 5, right)
+    face, rim, shine = ("u", "U", "Y") if earned else ("s", "S", "l")
+    c.ellipse(6.5, 9.5, 3.5, 3.5, rim)
+    c.ellipse(6.5, 9.5, 2.5, 2.5, face)
+    c.rect(6, 8, 7, 11, shine)
+    c.rect(5, 9, 8, 10, shine)
+    c.outline()
     return c
 
 

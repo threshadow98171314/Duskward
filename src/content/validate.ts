@@ -3,6 +3,7 @@
 // it loads, so a mistake in a data file stops it right away with a clear message.
 
 import type { BuildingDef, Effect, ItemDef, LootRarity, ResourceDef, SkillDef, SpellDef, StateEffectDef, Use } from './types.ts';
+import type { AchievementDef } from '../core/achievements.ts';
 import type { BlessingDef, Boon } from '../core/blessings.ts';
 import type { BossDef, MonsterDef } from '../core/field.ts';
 import type { Call, OmenDef } from '../core/night.ts';
@@ -30,6 +31,7 @@ export interface Content {
 	// Where the sprites are drawn from
 	sheets: Record<string, SpriteSheet>;
 	sprites: Record<string, Sprite>;
+	achievements: Record<string, AchievementDef>;
 }
 
 // Returns every problem found; an empty list means the content is sound
@@ -289,6 +291,22 @@ export function validateContent(content: Content): string[] {
 	for (const [name, effect] of Object.entries(content.stateEffects)) {
 		if (!(effect.duration > 0)) {
 			problem('state effect ' + name, 'should last a while');
+		}
+	}
+
+	for (const [name, achievement] of Object.entries(content.achievements)) {
+		const where = 'achievement ' + name;
+		if (achievement.on === undefined && achievement.if.length === 0) {
+			problem(where, 'needs an event or a condition, or it is earned at once');
+		}
+		for (const condition of achievement.if) {
+			if (('arg' in condition || 'argAtLeast' in condition) && achievement.on === undefined) {
+				problem(where, "reads an event's argument but names no event");
+			} else if ('built' in condition && !buildingNames.has(condition.built)) {
+				problem(where, 'unknown building ' + condition.built);
+			} else if ('toldAll' in condition && condition.toldAll.length === 0) {
+				problem(where, 'asks for no chapters');
+			}
 		}
 	}
 

@@ -1,16 +1,21 @@
 import E from '../eventmanager.js';
 import State from '../gamestate.js';
 import Graphics from './graphics.js';
+import Achievements from '../achievements.js';
 import { CHAPTERS } from '../../content/story.ts';
 import { MONSTERS } from '../../content/monsters.ts';
 import { BOSSES } from '../../content/bosses.ts';
+import { ACHIEVEMENTS } from '../../content/achievements.ts';
+import { earnedCount } from '../../core/achievements.ts';
 import { recordsMenu } from '../../ui/menu.ts';
 import { bestiaryList, journalList, openRecord, placeRecord, recordPlace } from '../../ui/records.ts';
+import { achievementList } from '../../ui/achievements.ts';
 import { MENU_BAR } from '../../ui/fit.ts';
 
 // The keeper's records, from the menu: the journal (every chapter told so far,
-// to read again) and the bestiary (every monster met, with what Sera said of it).
-// The game waits while they are open. src/ui/records.ts draws them.
+// to read again), the bestiary (every monster met, with what Sera said of it), and
+// the achievements earned on this device. The game waits while they are open.
+// src/ui/records.ts and src/ui/achievements.ts draw them.
 
 var G = null, _el = null;
 // The record open now, kept in its place as the window changes
@@ -138,6 +143,31 @@ function bestiary() {
 	open(G.getText('BESTIARY_TITLE'), bestiaryList(monsters.concat(bosses)));
 }
 
+// The day an achievement was earned, as year/month/day
+function dateOf(time) {
+	var date = new Date(time);
+	return date.getFullYear() + '/' + (date.getMonth() + 1) + '/' + date.getDate();
+}
+
+// Every achievement, earned or not. One kept secret shows nothing of itself until
+// it is earned.
+function achievements() {
+	var earned = Achievements.earned();
+	var texts = G.getText('ACHIEVEMENTS');
+	var ids = Object.keys(ACHIEVEMENTS);
+	var entries = ids.map(function(id) {
+		var at = earned[id];
+		var secret = ACHIEVEMENTS[id].hidden && at == null;
+		return {
+			name: secret ? '？？？' : texts[id].name,
+			text: secret ? G.getText('ACHIEVEMENT_SECRET') : texts[id].text,
+			earned: at == null ? null : G.getText('ACHIEVEMENT_ON', dateOf(at))
+		};
+	});
+	open(G.getText('ACHIEVEMENTS_TITLE'),
+		achievementList(entries, G.getText('ACHIEVEMENTS_COUNT', earnedCount(ACHIEVEMENTS, earned), ids.length)));
+}
+
 export default {
 	init: function() {
 		G = Graphics;
@@ -146,7 +176,8 @@ export default {
 		}
 		_el = recordsMenu(G.getText('RECORDS'), [
 			{ label: G.getText('JOURNAL_TITLE'), open: journal },
-			{ label: G.getText('BESTIARY_TITLE'), open: bestiary }
+			{ label: G.getText('BESTIARY_TITLE'), open: bestiary },
+			{ label: G.getText('ACHIEVEMENTS_TITLE'), open: achievements }
 		]);
 		G.addToMenu(_el);
 	}

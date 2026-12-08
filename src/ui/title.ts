@@ -68,6 +68,12 @@ export class TitleScreen {
 		this.screen.append(this.list);
 	}
 
+	// A word under the slots, such as how many achievements this device has earned
+	note(text: string): void {
+		this.screen.querySelector('.titleNote')?.remove();
+		this.screen.append(element('div', 'titleNote', text));
+	}
+
 	// A slot shows its game again, once a code was brought into it or it was deleted
 	replace(index: number, saved: SavedGame | null): void {
 		this.list?.children[index]?.replaceWith(this.slot(saved, index));

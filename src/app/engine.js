@@ -16,6 +16,7 @@ import Language from './graphics/language.js';
 import SettingsPanel from './graphics/settings.js';
 import Records from './graphics/records.js';
 import Story from './story.js';
+import Achievements from './achievements.js';
 import Dusk from './graphics/dusk.js';
 import Skills from './skills.js';
 import Blessings from './blessings.js';
@@ -360,6 +361,7 @@ var Engine = {
 		modules.push(SettingsPanel);
 		modules.push(Records);
 		modules.push(Story);
+		modules.push(Achievements);
 		modules.push(Dusk);
 		modules.push(Skills);
 		modules.push(Blessings);

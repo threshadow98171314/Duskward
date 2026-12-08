@@ -57,7 +57,8 @@ export interface StoryState {
 	told: Record<string, boolean>;
 }
 
-function holds(condition: Condition, arg: unknown, state: StoryState): boolean {
+// Whether a condition holds now, for an event with this argument
+export function holds(condition: Condition, arg: unknown, state: StoryState): boolean {
 	if ('arg' in condition) {
 		return arg === condition.arg;
 	} else if ('argAtLeast' in condition) {

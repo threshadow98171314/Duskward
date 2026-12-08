@@ -460,6 +460,19 @@
 			"frames": 1,
 			"rows": 2
 		},
+		"medal": {
+			"sheet": "icons",
+			"x": 0,
+			"y": 699,
+			"width": 28,
+			"height": 30,
+			"frames": 2,
+			"rows": 1,
+			"names": [
+				"earned",
+				"locked"
+			]
+		},
 		"spells": {
 			"sheet": "icons",
 			"x": 0,

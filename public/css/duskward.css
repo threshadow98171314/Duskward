@@ -49,6 +49,25 @@ body.night {
 	color: #8a4b2e;
 }
 
+/* How many achievements this device has earned, under the subtitle */
+#loadingScreen .titleNote {
+	position: absolute;
+	top: 174px;
+	width: 100%;
+	text-align: center;
+	font-size: 14px;
+	letter-spacing: 1px;
+	color: #a0603a;
+}
+
+/* A phone shows the title smaller, and its slots larger (main.css) */
+@media screen and (max-width: 590px) {
+	#loadingScreen .titleNote {
+		top: 170px;
+		font-size: 18px;
+	}
+}
+
 /** Story intro **/
 
 .storyIntro {
@@ -425,6 +444,72 @@ body.night {
 	padding: 4px 12px;
 	text-align: center;
 	cursor: pointer;
+}
+
+/** Achievements (src/ui/achievements.ts): a medal from the icon sheet beside each in
+    the records, and a word over the world as one is earned **/
+
+.medal {
+	flex: none;
+	width: 28px;
+	height: 30px;
+	background-repeat: no-repeat;
+	image-rendering: pixelated;
+}
+
+.recordsSummary {
+	color: #b894cc;
+	font-size: 0.9em;
+	margin-bottom: 4px;
+}
+
+.recordsAchievement {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+}
+
+.recordsAchievement .recordsDay {
+	margin: 2px 0 0;
+}
+
+.recordsAchievement.unknown .recordsText {
+	opacity: 0.55;
+}
+
+.achievementToast {
+	position: absolute;
+	z-index: 20;
+	top: 8px;
+	right: 8px;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	max-width: 280px;
+	padding: 5px 12px 5px 8px;
+	border: 2px solid #e2a65a;
+	border-radius: 6px;
+	background: rgba(36, 24, 46, 0.92);
+	color: #fbe9c8;
+	box-shadow: 0 0 12px rgba(242, 154, 58, 0.45);
+	pointer-events: none;
+	transition: opacity 500ms linear, transform 500ms ease-out;
+}
+
+.achievementToast.hidden {
+	opacity: 0;
+	transform: translateY(-10px);
+}
+
+.achievementHeading {
+	color: #ffd27a;
+	font-size: 12px;
+}
+
+.achievementName {
+	font-size: 15px;
+	font-weight: bold;
+	line-height: 1.3;
 }
 
 /** The settings (src/ui/settings.ts): beside the languages in the menu, and in a

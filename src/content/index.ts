@@ -1,5 +1,6 @@
 // All of the game's content, checked when the game loads.
 
+import { ACHIEVEMENTS } from './achievements.ts';
 import { BUILDINGS } from './buildings.ts';
 import { ITEMS, LOOT_POOLS, LOOT_RARITY } from './items.ts';
 import { SKILLS, SPELLS, STATE_EFFECTS } from './magic.ts';
@@ -31,6 +32,7 @@ export const CONTENT: Content = {
 	quietOmen: QUIET_OMEN,
 	sheets: SHEETS,
 	sprites: SPRITES,
+	achievements: ACHIEVEMENTS,
 };
 
 // Stops the game with every problem listed, rather than failing somewhere later

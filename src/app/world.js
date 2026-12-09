@@ -893,6 +893,11 @@ function keeperDied() {
 	GameState.lastFallDay = GameState.dayNumber;
 	inTransition = true;
 	GameState.count('DEATHS', 1);
+	// Today's challenge ends where the keeper falls
+	if(GameState.daily) {
+		EventManager.trigger('dailyFell');
+		return;
+	}
 	GameState.savePersistents();
 	Graphics.fadeOut(function() {
 		setTimeout(function() {
@@ -914,7 +919,7 @@ function launchDude() {
 	dude = new Dude();
 	field = Field.createField(Graphics.worldWidth());
 	field.night = clock.night;
-	field.casual = Options.get('casualMode', false);
+	field.casual = casualPlay();
 	Field.climbIn(field);
 	FieldView.init(dude);
 	dude.p(field.keeper.x);
@@ -1073,13 +1078,20 @@ function phaseTransition() {
 			GameState.count('CASUALNIGHTS', 1);
 		}
 	} else {
-		casualNight = Options.get('casualMode', false);
+		casualNight = casualPlay();
 		blessNightfall();
 		callAtNightfall();
 	}
 }
 
+// Casual play, if the keeper asked for it. Today's challenge is played the same
+// way by everyone, so never casually.
+function casualPlay() {
+	return Options.get('casualMode', false) && !GameState.daily;
+}
+
 function difficultyToggle(casualMode) {
+	casualMode = casualMode && !GameState.daily;
 	if(field != null) {
 		field.casual = casualMode;
 	}

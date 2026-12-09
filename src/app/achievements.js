@@ -29,7 +29,8 @@ var EVENTS = {
 	dragonDefeated: null,
 	eclipseFalls: null,
 	storyChoice: null,
-	nightUnscathed: null
+	nightUnscathed: null,
+	dailyDone: function(score) { return score; }
 };
 
 // A night counts as unscathed once this many monsters fall in it
@@ -56,6 +57,7 @@ function state() {
 		flags: State.storyFlags || {},
 		told: State.storySeen || {},
 		vows: knownVows(VOWS, State.vows || []).length,
+		daily: !!State.daily,
 		built: (State.buildings || []).filter(function(building) {
 			return building.built;
 		}).map(function(building) {

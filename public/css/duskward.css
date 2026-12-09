@@ -68,6 +68,46 @@ body.night {
 	}
 }
 
+/* Today's challenge, under the slots; like them, it moves up for each empty slot above it */
+.saveSlot.dailySlot {
+	top: 390px;
+	height: 78px;
+}
+
+.saveSlots:has(> .saveSlot.empty) > .dailySlot {
+	margin-top: -70px;
+}
+
+.saveSlots:has(> .saveSlot.empty ~ .saveSlot.empty) > .dailySlot {
+	margin-top: -140px;
+}
+
+.saveSlots:has(> .saveSlot.empty ~ .saveSlot.empty ~ .saveSlot.empty) > .dailySlot {
+	margin-top: -210px;
+}
+
+.saveSlot.dailySlot .slotSide {
+	padding: 6px 10px;
+	border-color: #3d2547;
+	background: linear-gradient(to bottom, #3d2547, #1d1631);
+	color: #fbe9c8;
+	text-align: center;
+}
+
+.dailyName {
+	color: #ffd27a;
+	font-size: 0.8em;
+	font-weight: bold;
+}
+
+.dailyLine {
+	font-size: 0.5em;
+	line-height: 1.5;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 /** Story intro **/
 
 .storyIntro {
@@ -777,10 +817,10 @@ body.night {
 	}
 }
 
-/** The vows, as New Game+ begins **/
+/** Panels in the middle of the screen: the vows, as New Game+ begins, and the result of today's challenge **/
 
-/* Over the white of the sun's return, in the middle of the screen; it scrolls on a short one */
-.duskChoice.vowChoice {
+/* Over everything, even the white of the sun's return; it scrolls on a short screen */
+.duskChoice.centered {
 	position: fixed;
 	z-index: 102;
 	top: 50%;
@@ -823,7 +863,7 @@ body.night {
 	color: #ffe9a0;
 }
 
-.vowBegin {
+.panelButton {
 	padding: 10px;
 	border: 1px solid #ffd27a;
 	border-radius: 6px;
@@ -835,12 +875,81 @@ body.night {
 	transition: background-color 200ms linear;
 }
 
-.vowBegin:hover {
+.panelButton:hover {
 	background: rgba(242, 154, 58, 0.55);
 }
 
+/* The result of today's challenge: each part of the score, the total and the text to share */
+.dailyOutcome {
+	margin-bottom: 8px;
+	font-size: 1.1em;
+	color: #ffe9a0;
+}
+
+.dailyTally {
+	margin: 4px 0 10px;
+	padding: 8px 10px;
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.2);
+}
+
+.dailyRow {
+	display: flex;
+	gap: 8px;
+	line-height: 1.8;
+}
+
+.dailyLabel {
+	flex: 1;
+}
+
+.dailyCount {
+	min-width: 3em;
+	text-align: right;
+}
+
+.dailyPoints {
+	min-width: 4em;
+	text-align: right;
+	color: #c8f0a0;
+}
+
+.dailyTotal {
+	text-align: center;
+	font-size: 1.4em;
+	font-weight: bold;
+	color: #ffe9a0;
+}
+
+.dailyBest {
+	margin: 4px 0 10px;
+	text-align: center;
+	font-size: 0.9em;
+	color: #f2c27a;
+}
+
+.dailyShare {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin-bottom: 8px;
+	padding: 6px 8px;
+	border: 1px solid rgba(255, 210, 122, 0.4);
+	border-radius: 6px;
+	background: rgba(0, 0, 0, 0.25);
+	color: #fbe9c8;
+	font: inherit;
+	font-size: 0.85em;
+	line-height: 1.4;
+	resize: none;
+}
+
+.dailyResult .panelButton + .panelButton {
+	margin-top: 8px;
+}
+
 @media (max-width: 480px) {
-	.duskChoice.vowChoice {
+	.duskChoice.centered {
 		padding: 12px;
 	}
 

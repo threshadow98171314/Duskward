@@ -24,6 +24,9 @@ export interface AchievementDef {
 	if: AchievementCondition[];
 	// Kept secret, name and all, until it is earned
 	hidden?: boolean;
+	// Earned in today's challenge (see daily.ts), and only there: the challenge
+	// starts with a village and a keeper the player did not raise themselves
+	daily?: boolean;
 }
 
 export interface AchievementState extends StoryState {
@@ -31,6 +34,8 @@ export interface AchievementState extends StoryState {
 	built: readonly string[];
 	// How many vows this game is played under
 	vows: number;
+	// Whether this is today's challenge
+	daily?: boolean;
 }
 
 function met(condition: AchievementCondition, arg: unknown, state: AchievementState): boolean {
@@ -50,8 +55,8 @@ export function earnedNow(defs: Record<string, AchievementDef>, earned: Record<s
 	state: AchievementState, event?: string, arg?: unknown): string[] {
 	return Object.keys(defs).filter((id) => {
 		const def = defs[id];
-		return !(id in earned) && (def.on === undefined || def.on === event) &&
-			def.if.every((condition) => met(condition, arg, state));
+		return !(id in earned) && (def.daily === true) === (state.daily === true) &&
+			(def.on === undefined || def.on === event) && def.if.every((condition) => met(condition, arg, state));
 	});
 }
 

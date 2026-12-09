@@ -2,7 +2,8 @@
 // day they reached (with a star for a game played past its ending), and buttons to
 // copy the save out as a code or to delete it; an empty slot can bring a code in.
 // Those buttons turn the slot over, and its back shows the code or takes it. Pressing
-// a slot anywhere else starts that game, and the screen fades away.
+// a slot anywhere else starts that game, and the screen fades away. Under the slots
+// is today's challenge, which starts the same way.
 
 import { element, onPress } from './dom.ts';
 import { heartsFor } from './status.ts';
@@ -12,6 +13,12 @@ export interface SavedGame {
 	maxHealth: number;
 	day: number;
 	prestiged: boolean;
+}
+
+// Today's challenge, as the title shows it: its name, and a line or two about it
+export interface DailyEntry {
+	name: string;
+	lines: string[];
 }
 
 export interface TitleTexts {
@@ -68,6 +75,18 @@ export class TitleScreen {
 		this.screen.append(this.list);
 	}
 
+	// Today's challenge, under the slots
+	daily(entry: DailyEntry, choose: () => void): void {
+		this.list?.querySelector('.dailySlot')?.remove();
+		const slot = element('div', 'saveSlot dailySlot', element('div', 'slotSide',
+			element('div', 'dailyName', entry.name), ...entry.lines.map((line) => element('div', 'dailyLine', line))));
+		onPress(slot, () => {
+			this.begin(choose);
+			return false;
+		}, TAP);
+		this.list?.append(slot);
+	}
+
 	// A word under the slots, such as how many achievements this device has earned
 	note(text: string): void {
 		this.screen.querySelector('.titleNote')?.remove();
@@ -122,15 +141,20 @@ export class TitleScreen {
 			if (event.target instanceof Element && event.target.closest('.infoSide') !== null) {
 				return;
 			}
-			if (!this.chosen) {
-				this.chosen = true;
-				this.actions.choose(index);
-				this.screen.classList.add('hidden');
-				setTimeout(() => this.screen.remove(), FADE_MS);
-			}
+			this.begin(() => this.actions.choose(index));
 			return false;
 		}, TAP);
 		return slot;
+	}
+
+	// A game starts, once, and the screen fades away
+	private begin(start: () => void): void {
+		if (!this.chosen) {
+			this.chosen = true;
+			start();
+			this.screen.classList.add('hidden');
+			setTimeout(() => this.screen.remove(), FADE_MS);
+		}
 	}
 
 	private buttons(buttons: SlotButton[]): HTMLElement {

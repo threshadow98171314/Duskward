@@ -110,6 +110,12 @@ var GameBoard = {
 		}]);
 	},
 
+	// The board draws its tiles from this seed from now on, so the same seed and the
+	// same moves give the same board: today's challenge is played on the board of the day
+	reseed: function(seed) {
+		random = createRandom(seed);
+	},
+
 	addEffectRandomly: function(effectType) {
 		createEffect(random.int(GameBoard.options.rows), random.int(GameBoard.options.columns), effectType);
 	},

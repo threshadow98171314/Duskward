@@ -20,6 +20,9 @@ import { ACHIEVEMENTS } from '../../content/achievements.ts';
 import { earnedCount } from '../../core/achievements.ts';
 import { deviceStorage, readEarned } from '../../platform/achievements.ts';
 import VowGraphics from './vows.js';
+import DailyGraphics from './daily.js';
+import { DAILY } from '../../content/daily.ts';
+import { challengeDay, challengeOver, dayKey } from '../../core/daily.ts';
 
 var textStore;
 var _ww = null, _wh = null;
@@ -590,8 +593,11 @@ var Graphics = {
 		}
 	},
 	
-	// The spinners turn for a moment as the game is saved
+	// The spinners turn for a moment as the game is saved; today's challenge never is
 	notifySave: function() {
+		if(State.daily) {
+			return;
+		}
 		var spinners = document.querySelectorAll('.saveSpinner');
 		spinners.forEach(function(spinner) {
 			spinner.classList.add('active');
@@ -615,8 +621,16 @@ var Graphics = {
 		}
 	},
 	
+	// The day's number comes up as it breaks. Today's challenge counts its own days,
+	// and its last dawn brings the result instead.
 	handleDayBreak: function(dayNumber) {
 		Graphics.endDragonFight();
+		if(State.daily) {
+			if(!challengeOver(DAILY, State.daily.startDay, dayNumber)) {
+				notices.dayBreak(Graphics.getText('DAILY_DAY', challengeDay(State.daily.startDay, dayNumber), DAILY.nights));
+			}
+			return;
+		}
 		notices.dayBreak(Graphics.getText('DAY_N', dayNumber));
 	},
 	
@@ -637,6 +651,11 @@ var Graphics = {
 		if(earned > 0) {
 			title().note(Graphics.getText('ACHIEVEMENTS_COUNT', earned, Object.keys(ACHIEVEMENTS).length));
 		}
+		// Today's challenge, by the player's own calendar
+		var today = dayKey(new Date());
+		title().daily(DailyGraphics.entry(today), function() {
+			EventManager.trigger('dailyChosen', [today]);
+		});
 	},
 	
 	// The board goes back to normal once the dragon is beaten, or day breaks

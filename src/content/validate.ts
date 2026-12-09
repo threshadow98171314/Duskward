@@ -9,6 +9,7 @@ import type { BossDef, MonsterDef } from '../core/field.ts';
 import type { Call, OmenDef } from '../core/night.ts';
 import type { Sprite, SpriteSheet } from './sprites.ts';
 import type { Rule, VowDef } from '../core/vows.ts';
+import type { DailyDef } from '../core/daily.ts';
 
 export interface Content {
 	resources: Record<string, ResourceDef>;
@@ -34,6 +35,7 @@ export interface Content {
 	sprites: Record<string, Sprite>;
 	achievements: Record<string, AchievementDef>;
 	vows: Record<string, VowDef>;
+	daily: DailyDef;
 }
 
 // Returns every problem found; an empty list means the content is sound
@@ -317,6 +319,8 @@ export function validateContent(content: Content): string[] {
 		}
 	}
 
+	checkDaily(content, problem);
+
 	const vowCount = Object.keys(content.vows).length;
 	for (const [name, achievement] of Object.entries(content.achievements)) {
 		const where = 'achievement ' + name;
@@ -368,6 +372,52 @@ function checkEffect(where: string, effect: Effect, content: Content, problem: (
 				problem(where, 'cue without a name');
 			}
 			break;
+	}
+}
+
+// Today's challenge starts in a village that could stand: every building in it is
+// one the game has, could be built at the keeper's level, and has what it needs
+// (and what it upgrades) standing beside it, around a home for the stockpile
+function checkDaily(content: Content, problem: (where: string, what: string) => void) {
+	const daily = content.daily;
+	const whole = (value: number, least: number) => Number.isInteger(value) && value >= least;
+	if (!whole(daily.nights, 1)) {
+		problem('daily', 'should last at least a night');
+	}
+	if (Object.keys(content.vows).length === 0) {
+		problem('daily', 'needs vows to be played under');
+	}
+	if (!whole(daily.day, 1) || !whole(daily.level, 1)) {
+		problem('daily', 'should start on a whole day and level, from 1');
+	}
+	for (const [what, points] of Object.entries(daily.points)) {
+		if (!(points >= 0)) {
+			problem('daily', what + ' cannot be worth less than nothing');
+		}
+	}
+	const defs = Object.values(content.buildings);
+	const standing = new Set(daily.village);
+	let homes = 0;
+	for (const className of daily.village) {
+		const def = defs.find((building) => building.className === className);
+		if (def === undefined) {
+			problem('daily', 'unknown building ' + className);
+			continue;
+		}
+		if (def.requiredLevel > daily.level) {
+			problem('daily', className + ' needs a keeper of level ' + def.requiredLevel);
+		}
+		for (const needed of [def.requires, def.replaces]) {
+			if (needed !== undefined && !standing.has(needed)) {
+				problem('daily', className + ' stands without ' + needed);
+			}
+		}
+		if (def.isBase && !defs.some((other) => other.replaces === className && standing.has(other.className))) {
+			homes++;
+		}
+	}
+	if (homes !== 1) {
+		problem('daily', 'needs one home for the stockpile, not ' + homes);
 	}
 }
 

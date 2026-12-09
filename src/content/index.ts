@@ -11,6 +11,7 @@ import { BOARD_SPELLS, CALLS, MONSTERS } from './monsters.ts';
 import { RESOURCES } from './resources.ts';
 import { SHEETS, SPRITES } from './sprites.ts';
 import { VOWS } from './vows.ts';
+import { DAILY } from './daily.ts';
 import { type Content, validateContent } from './validate.ts';
 
 export const CONTENT: Content = {
@@ -35,6 +36,7 @@ export const CONTENT: Content = {
 	sprites: SPRITES,
 	achievements: ACHIEVEMENTS,
 	vows: VOWS,
+	daily: DAILY,
 };
 
 // Stops the game with every problem listed, rather than failing somewhere later

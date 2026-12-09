@@ -9,6 +9,9 @@ import { BOSSES } from './bosses.ts';
 import { MONSTERS } from './monsters.ts';
 import { VOWS } from './vows.ts';
 
+// The score of today's challenge that earns its second achievement
+export const DAILY_HIGH = 1500;
+
 // Sera tells of every monster the first time it comes, and of each boss as it
 // arrives: once all of that is told, the bestiary is full
 export const EVERY_MONSTER = [...Object.keys(MONSTERS).map((kind) => 'monster_' + kind), ...Object.keys(BOSSES)];
@@ -53,4 +56,8 @@ export const ACHIEVEMENTS: Record<string, AchievementDef> = {
 	firstVow: { if: [{ vows: 1 }] },
 	threeVows: { on: 'eclipseFalls', if: [{ vows: 3 }] },
 	everyVow: { on: 'eclipseFalls', if: [{ vows: Object.keys(VOWS).length }] },
+
+	// Today's challenge, which its score ends
+	dailyDone: { on: 'dailyDone', if: [], daily: true },
+	dailyHigh: { on: 'dailyDone', if: [{ argAtLeast: DAILY_HIGH }], daily: true },
 };

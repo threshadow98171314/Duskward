@@ -1,9 +1,11 @@
 import E from '../eventmanager.js';
 import O from '../gameoptions.js';
+import State from '../gamestate.js';
 import Graphics from './graphics.js';
 import { difficultyMenu } from '../../ui/menu.ts';
 
-// The difficulty in the menu (src/ui/menu.ts): a switch for casual play
+// The difficulty in the menu (src/ui/menu.ts): a switch for casual play. Today's
+// challenge is played the same way by everyone, so the switch is not there for it.
 
 var _el = null;
 
@@ -21,5 +23,8 @@ export default {
 		}
 		_el = difficultyMenu(Graphics.getText('DIFFICULTY'), O.get('casualMode', false), flip);
 		Graphics.addToMenu(_el);
+		E.bind('gameLoaded', function() {
+			_el.hidden = !!State.daily;
+		});
 	}
 };

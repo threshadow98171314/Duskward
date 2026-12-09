@@ -3,6 +3,7 @@ import State from './gamestate.js';
 import Graphics from './graphics/graphics.js';
 import Content from './gamecontent.js';
 import { offerChoice } from '../ui/choices.ts';
+import Daily from './daily.js';
 
 // The morning's building plan: when a new building is ready to be raised and
 // there is more than one to choose from, the keeper is asked which comes first.
@@ -55,7 +56,8 @@ function costText(building) {
 }
 
 function ask() {
-	if(State.dayNumber <= 1) {
+	// Nothing comes up over the result of today's challenge
+	if(State.dayNumber <= 1 || Daily.over()) {
 		return;
 	}
 	var buildings = waiting();

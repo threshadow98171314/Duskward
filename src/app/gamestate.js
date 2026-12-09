@@ -11,10 +11,18 @@ import { CONSEQUENCES } from '../content/story.ts';
 import { consequences } from '../core/story.ts';
 import { VOWS } from '../content/vows.ts';
 import { knownVows, vowRules } from '../core/vows.ts';
+import { DAILY } from '../content/daily.ts';
+import { daySeed, dayVow, standingVillage } from '../core/daily.ts';
 
 var loadedSlot = 0;
 var GameState = {
 	create: function() {
+		this.fresh();
+		E.trigger('newGame');
+	},
+
+	// Everything as a game begins
+	fresh: function() {
 		this.buildings = [];
 		this.stores = [];
 		this.level = 1;
@@ -35,10 +43,34 @@ var GameState = {
 		this.loadout = null;
 		this.lastFallDay = 0;
 		this.vows = [];
+		this.daily = null;
 		this.ward = 0;
 		this.gauge = 0;
 		this.health = this.maxHealth();
-		E.trigger('newGame');
+	},
+
+	// Today's challenge (src/core/daily.ts): the village already standing, the
+	// keeper already grown, and the board, the nights and the vow those of the day.
+	// It is played in no slot, and never saved.
+	createDaily: function(day) {
+		this.fresh();
+		this.dayNumber = DAILY.day;
+		this.level = DAILY.level;
+		this.seed = daySeed(day, 'nights');
+		this.vows = [dayVow(Object.keys(VOWS), day)];
+		this.buildings = standingVillage(DAILY.village, function(className) {
+			return Content.getBuildingType(className).replaces;
+		}).map(function(standing) {
+			var building = new Building({ type: Content.getBuildingType(standing.className) });
+			for(var resource in building.requiredResources) {
+				building.requiredResources[resource] = 0;
+			}
+			building.built = true;
+			building.obsolete = standing.obsolete;
+			return building;
+		});
+		this.health = this.maxHealth();
+		this.daily = { day: day, startDay: DAILY.day };
 	},
 	
 	getExportCode: function(slot) {
@@ -98,6 +130,7 @@ var GameState = {
 				this.loadout = savedState.loadout || null;
 				this.lastFallDay = savedState.lastFallDay || 0;
 				this.vows = Array.isArray(savedState.vows) ? savedState.vows : [];
+				this.daily = null;
 				this.ward = 0;
 				this.gauge = savedState.gauge || 0;
 			} else {
@@ -111,6 +144,10 @@ var GameState = {
 	},
 	
 	save: function() {
+		// Today's challenge is never saved
+		if(this.daily) {
+			return this;
+		}
 		if(typeof Storage != 'undefined' && localStorage) {
 			var state = {
 				buildings: [],
@@ -187,7 +224,7 @@ var GameState = {
 	},
 	
 	savePersistents: function() {
-		if(typeof Storage != 'undefined' && localStorage) {
+		if(!this.daily && typeof Storage != 'undefined' && localStorage) {
 			var savedState = parseSave(localStorage["slot" + loadedSlot]);
 			if(savedState) {
 				savedState.counts = this.counts;

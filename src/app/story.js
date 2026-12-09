@@ -30,8 +30,12 @@ function storyState() {
 	};
 }
 
-// Something happened: tells whatever chapters it starts
+// Something happened: tells whatever chapters it starts. Today's challenge has
+// no story.
 function happen(event, arg) {
+	if(State.daily) {
+		return;
+	}
 	var state = storyState();
 	chaptersFor(CHAPTERS, event, arg, state).forEach(function(id) {
 		var chapter = CHAPTERS[id];

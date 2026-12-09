@@ -17,6 +17,7 @@ import SettingsPanel from './graphics/settings.js';
 import Records from './graphics/records.js';
 import Story from './story.js';
 import Achievements from './achievements.js';
+import Daily from './daily.js';
 import Dusk from './graphics/dusk.js';
 import Skills from './skills.js';
 import Blessings from './blessings.js';
@@ -26,6 +27,7 @@ import Tips from './graphics/tips.js';
 import Hints from './hints.js';
 import Tutorial from './tutorial.js';
 import { watchNight } from './effects.js';
+import { daySeed } from '../core/daily.ts';
 
 var DRAG_THRESHOLD = 30; // in pixels
 // What a press is: the mouse going down, or a finger touching
@@ -39,6 +41,8 @@ var silent = true;
 var started = false;
 // Choices on screen that the game waits for
 var holds = 0;
+// The day of today's challenge, while it is played (src/core/daily.ts)
+var dailyDay = null;
 
 function initializeModules(modules, callback) {
 	// init all modules passed to me
@@ -134,8 +138,14 @@ function endDrag(delta) {
 	}
 }
 
+// A saved game, or today's challenge, which starts afresh each time on the board of the day
 function startGame(slot) {
-	GameState.load(slot);
+	if(dailyDay != null) {
+		GameState.createDaily(dailyDay);
+		GameBoard.reseed(daySeed(dailyDay, 'board'));
+	} else {
+		GameState.load(slot);
+	}
 	EventManager.trigger('gameLoaded');
 	EventManager.trigger('refreshBoard');
 	EventManager.trigger('launchDude');
@@ -362,6 +372,7 @@ var Engine = {
 		modules.push(Records);
 		modules.push(Story);
 		modules.push(Achievements);
+		modules.push(Daily);
 		modules.push(Dusk);
 		modules.push(Skills);
 		modules.push(Blessings);
@@ -407,6 +418,15 @@ var Engine = {
 		});
 		
 		EventManager.bind('slotChosen', startGame);
+		EventManager.bind('dailyChosen', function(day) {
+			dailyDay = day;
+			startGame();
+		});
+		// Today's challenge once more, from the start: its result no longer holds the game
+		EventManager.bind('dailyAgain', function() {
+			Engine.paused = false;
+			Engine.init();
+		});
 		// An item pressed is used, unless the world is busy
 		EventManager.bind('itemPressed', function(item) {
 			if(World.canMove()) {

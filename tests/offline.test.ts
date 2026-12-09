@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { fillWorker, filesToKeep } from '../src/platform/offline.ts';
+import { fileOf, fillWorker, filesToKeep, versionStylesheets } from '../src/platform/offline.ts';
 import source from '../src/platform/sw.js?raw';
 
 const BASE = 'https://example.test/Duskward/';
@@ -104,6 +104,28 @@ describe('the build of the service worker', () => {
 			.toEqual(['assets/index-1.js', 'img/tiles.png', 'index.html']);
 	});
 
+	it('links the stylesheets by what is in them, and keeps them under those names', () => {
+		const page = [
+			'<link rel="manifest" href="./manifest.webmanifest" />',
+			'<link rel="stylesheet" type="text/css" href="./css/main.css" />',
+			"<link href='/css/duskward.css' rel=stylesheet>",
+			'<link rel="stylesheet" href="https://elsewhere.test/font.css" />',
+			'<link rel="stylesheet" href="./css/gone.css" />',
+			'<link rel="stylesheet" href="./css/main.css?v=before" />',
+			'<script type="module" src="./assets/index-1.js"></script>',
+		];
+		const hashes: Record<string, string> = { 'css/main.css': 'aaa', 'css/duskward.css': 'bbb' };
+		const { html, versioned } = versionStylesheets(page.join('\n'), (file) => hashes[file] ?? null);
+		// Another site's, one the build does not have, and one already linked so are let be
+		expect(html.split('\n')).toEqual([page[0], '<link rel="stylesheet" type="text/css" href="./css/main.css?v=aaa" />',
+			"<link href='/css/duskward.css?v=bbb' rel=stylesheet>", page[3], page[4], page[5], page[6]]);
+		expect(versioned).toEqual({ 'css/main.css': 'css/main.css?v=aaa', 'css/duskward.css': 'css/duskward.css?v=bbb' });
+		expect(filesToKeep(['index.html', 'css\\main.css', 'css/duskward.css', 'img/tiles.png'], versioned))
+			.toEqual(['css/duskward.css?v=bbb', 'css/main.css?v=aaa', 'img/tiles.png', 'index.html']);
+		expect(fileOf('css/main.css?v=aaa')).toBe('css/main.css');
+		expect(fileOf('index.html')).toBe('index.html');
+	});
+
 	it('fills in the version and the files, and stops if the worker has no place for them', () => {
 		const filled = fillWorker(source, 'abc123', ['index.html']);
 		expect(filled).toContain('const VERSION = "abc123";');
@@ -164,6 +186,25 @@ describe('the service worker', () => {
 
 		sw.net.online = false;
 		expect(await sw.get('./?silent', 'navigate')).toBe('index.html');
+	});
+
+	it('hands a page of a newer version the stylesheets it links, not the ones it kept', async () => {
+		// A worker of an earlier version kept its stylesheet under the plain name
+		const before = world('v1', ['css/main.css', 'index.html']);
+		await before.lifecycle('install');
+		await before.store('duskward-v1').put('css/main.css', new Response('old styles'));
+		before.fetched.length = 0;
+		expect(await before.get('css/main.css')).toBe('old styles');
+		// It is still in charge as the next version's page first opens, and that page
+		// links the stylesheet by what is in it now
+		expect(await before.get('css/main.css?v=aaa')).toBe('css/main.css?v=aaa');
+		expect(before.fetched).toEqual(['css/main.css?v=aaa']);
+
+		// The next version's worker keeps it under that name, for playing offline
+		const after = world('v2', ['css/main.css?v=aaa', 'index.html']);
+		await after.lifecycle('install');
+		after.net.online = false;
+		expect(await after.get('css/main.css?v=aaa')).toBe('css/main.css?v=aaa');
 	});
 
 	it('lets the files of an earlier version go once it takes over, but not the sounds', async () => {

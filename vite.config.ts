@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { fillWorker, filesToKeep } from './src/platform/offline.ts';
+import { fileOf, fillWorker, filesToKeep, versionStylesheets } from './src/platform/offline.ts';
 
 // Debug-only elements in index.html carry a nodeploy attribute and stay out of builds
 function stripDebugElements(): Plugin {
@@ -26,7 +26,9 @@ function filesIn(folder: string): string[] {
 
 // The game plays without the network once it has been opened: the build writes out
 // the service worker (src/platform/sw.js) with the files it keeps, and a version
-// that changes whenever any of them does
+// that changes whenever any of them does. The page links its stylesheets by what is
+// in them first, so that no worker of an earlier version hands it old ones
+// (src/platform/offline.ts).
 function offlineWorker(): Plugin {
 	let root = '';
 	let outDir = '';
@@ -38,11 +40,15 @@ function offlineWorker(): Plugin {
 			outDir = resolve(config.root, config.build.outDir);
 		},
 		closeBundle() {
-			const files = filesToKeep(filesIn(outDir).map((file) => relative(outDir, join(outDir, file))));
+			const page = join(outDir, 'index.html');
+			const { html, versioned } = versionStylesheets(readFileSync(page, 'utf8'), (file) => existsSync(join(outDir, file)) ?
+				createHash('sha256').update(readFileSync(join(outDir, file))).digest('hex').slice(0, 10) : null);
+			writeFileSync(page, html);
+			const files = filesToKeep(filesIn(outDir).map((file) => relative(outDir, join(outDir, file))), versioned);
 			const hash = createHash('sha256');
 			for (const file of files) {
 				hash.update(file);
-				hash.update(readFileSync(join(outDir, file)));
+				hash.update(readFileSync(join(outDir, fileOf(file))));
 			}
 			const source = readFileSync(join(root, 'src', 'platform', 'sw.js'), 'utf8');
 			writeFileSync(join(outDir, 'sw.js'), fillWorker(source, hash.digest('hex').slice(0, 12), files));

@@ -161,7 +161,7 @@ export default {
 		threeVows: { name: '三重誓約', text: '在至少三條誓約下擊敗蝕日者。' },
 		everyVow: { name: '誓約全守', text: '立下全部的誓約，擊敗蝕日者。' },
 		dailyDone: { name: '守過今天', text: '撐過一次今日挑戰的三夜。' },
-		dailyHigh: { name: '今日之星', text: '今日挑戰拿到 1500 分以上。' }
+		dailyHigh: { name: '今日之星', text: '撐過今日挑戰的三夜，拿到 1500 分以上。' }
 	},
 	// The settings, opened from the menu (src/app/graphics/settings.js)
 	SETTINGS: '設定',

@@ -161,7 +161,7 @@ export default {
 		threeVows: { name: 'Thrice Sworn', text: 'Defeat the Eclipse under at least three vows.' },
 		everyVow: { name: 'Every Vow Kept', text: 'Defeat the Eclipse under every vow.' },
 		dailyDone: { name: 'Kept Today', text: 'Last all three nights of a Daily Challenge.' },
-		dailyHigh: { name: 'Star of the Day', text: 'Score 1500 or more in a Daily Challenge.' }
+		dailyHigh: { name: 'Star of the Day', text: 'Last all three nights of a Daily Challenge with a score of 1500 or more.' }
 	},
 	// The settings, opened from the menu (src/app/graphics/settings.js)
 	SETTINGS: 'Settings',

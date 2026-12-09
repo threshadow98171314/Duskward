@@ -8,6 +8,7 @@ import type { BlessingDef, Boon } from '../core/blessings.ts';
 import type { BossDef, MonsterDef } from '../core/field.ts';
 import type { Call, OmenDef } from '../core/night.ts';
 import type { Sprite, SpriteSheet } from './sprites.ts';
+import type { Rule, VowDef } from '../core/vows.ts';
 
 export interface Content {
 	resources: Record<string, ResourceDef>;
@@ -32,6 +33,7 @@ export interface Content {
 	sheets: Record<string, SpriteSheet>;
 	sprites: Record<string, Sprite>;
 	achievements: Record<string, AchievementDef>;
+	vows: Record<string, VowDef>;
 }
 
 // Returns every problem found; an empty list means the content is sound
@@ -235,6 +237,27 @@ export function validateContent(content: Content): string[] {
 	if (content.omens[content.quietOmen] === undefined) {
 		problem('omens', 'no quiet omen ' + content.quietOmen);
 	}
+	for (const [name, vow] of Object.entries(content.vows)) {
+		const where = 'vow ' + name;
+		if (vow.rules.length === 0) {
+			problem(where, 'asks nothing');
+		}
+		if (!(vow.xp > 1)) {
+			problem(where, 'should give more experience');
+		}
+		checkBoons(where, vow.rules.filter(isBoon));
+		for (const rule of vow.rules) {
+			if (rule.type === 'dayMoves' && !Number.isInteger(rule.moves)) {
+				problem(where, 'changes the day by part of a move');
+			} else if (rule.type === 'hunger' && !(Number.isInteger(rule.add) && rule.add > 0)) {
+				problem(where, 'hunger should grow by whole points');
+			} else if (rule.type === 'offers' && !(Number.isInteger(rule.count) && rule.count >= 1)) {
+				problem(where, 'Sera should offer at least one blessing');
+			} else if (rule.type === 'wardShare' && !(rule.share > 0 && rule.share < 1)) {
+				problem(where, 'the ward should keep part of its strength');
+			}
+		}
+	}
 	for (const call of content.calls) {
 		const where = 'call for ' + call.monster;
 		if (!monsters.has(call.monster)) {
@@ -294,6 +317,7 @@ export function validateContent(content: Content): string[] {
 		}
 	}
 
+	const vowCount = Object.keys(content.vows).length;
 	for (const [name, achievement] of Object.entries(content.achievements)) {
 		const where = 'achievement ' + name;
 		if (achievement.on === undefined && achievement.if.length === 0) {
@@ -306,6 +330,8 @@ export function validateContent(content: Content): string[] {
 				problem(where, 'unknown building ' + condition.built);
 			} else if ('toldAll' in condition && condition.toldAll.length === 0) {
 				problem(where, 'asks for no chapters');
+			} else if ('vows' in condition && !(Number.isInteger(condition.vows) && condition.vows >= 1 && condition.vows <= vowCount)) {
+				problem(where, 'asks for ' + condition.vows + ' vows, of ' + vowCount);
 			}
 		}
 	}
@@ -343,6 +369,11 @@ function checkEffect(where: string, effect: Effect, content: Content, problem: (
 			}
 			break;
 	}
+}
+
+// The rules of a vow that are also a night's boons
+function isBoon(rule: Rule): rule is Boon {
+	return rule.type !== 'dayMoves' && rule.type !== 'hunger' && rule.type !== 'offers' && rule.type !== 'wardShare';
 }
 
 function unique(names: string[], what: string, problem: (where: string, what: string) => void) {

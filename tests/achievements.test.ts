@@ -16,7 +16,7 @@ import { type AchievementStorage, keepEarned, readEarned } from '../src/platform
 import { AchievementToasts, achievementList } from '../src/ui/achievements.ts';
 
 const state = (extra: Partial<AchievementState> = {}): AchievementState =>
-	({ day: 1, level: 1, counts: {}, flags: {}, told: {}, built: [], ...extra });
+	({ day: 1, level: 1, counts: {}, flags: {}, told: {}, built: [], vows: 0, ...extra });
 
 describe('earning achievements', () => {
 	const defs: Record<string, AchievementDef> = {

@@ -6,6 +6,8 @@ import { BLESSINGS } from '../content/blessings.ts';
 import { OMENS, QUIET_OMEN } from '../content/omens.ts';
 import { nightModifiers, offerBlessings } from '../core/blessings.ts';
 import { readOmen } from '../core/night.ts';
+import { VOWS } from '../content/vows.ts';
+import { knownVows } from '../core/vows.ts';
 
 // Each dusk, the night director reads an omen for the coming night (see
 // src/core/night.ts), and Sera tells the keeper and offers a choice of blessings
@@ -46,11 +48,13 @@ function offer() {
 		fellLastNight: State.lastFallDay === State.dayNumber,
 		quiet: QUIET_OMEN
 	});
+	// A vow can leave Sera fewer blessings to offer
+	var offers = State.vowRules().offers;
 	var ids = offerBlessings(BLESSINGS, {
 		day: State.dayNumber,
 		seed: State.seed,
 		altar: State.skillLevel() > 0
-	});
+	}, offers == null ? undefined : offers);
 	var skills = null;
 	if(mustChooseSkills()) {
 		var unlocked = unlockedSkills();
@@ -68,7 +72,7 @@ function offer() {
 		// Lets go of the hold, and of an automatic pause that came while choosing
 		E.trigger('letGo');
 		E.trigger('blessingChosen', [id]);
-	}, BLESSINGS);
+	}, BLESSINGS, knownVows(VOWS, State.vows || []));
 }
 
 export default {
@@ -87,9 +91,11 @@ export default {
 		});
 	},
 
-	// What tonight's blessing and omen change; nothing, if there are none
+	// What tonight's blessing and omen change, and the vows of the game, which hold
+	// every night; nothing, if there are none
 	modifiers: function() {
-		return nightModifiers(tonight ? BLESSINGS[tonight] : null, omen ? OMENS[omen].effects : [], extra);
+		return nightModifiers(tonight ? BLESSINGS[tonight] : null, omen ? OMENS[omen].effects : [], extra,
+			State.vowRules().night);
 	},
 
 	// A choice in the story changes the coming night too

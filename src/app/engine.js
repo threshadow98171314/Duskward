@@ -399,9 +399,10 @@ var Engine = {
 			}
 		});
 		
-		EventManager.bind("prestige", function() {
+		// New Game+, under the vows taken on for it
+		EventManager.bind("prestige", function(vows) {
 			GameState.count('PRESTIGE', 1);
-			GameState.doPrestige();
+			GameState.doPrestige(vows);
 			Engine.init();
 		});
 		

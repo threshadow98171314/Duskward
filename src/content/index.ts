@@ -10,6 +10,7 @@ import { OMENS, QUIET_OMEN } from './omens.ts';
 import { BOARD_SPELLS, CALLS, MONSTERS } from './monsters.ts';
 import { RESOURCES } from './resources.ts';
 import { SHEETS, SPRITES } from './sprites.ts';
+import { VOWS } from './vows.ts';
 import { type Content, validateContent } from './validate.ts';
 
 export const CONTENT: Content = {
@@ -33,6 +34,7 @@ export const CONTENT: Content = {
 	sheets: SHEETS,
 	sprites: SPRITES,
 	achievements: ACHIEVEMENTS,
+	vows: VOWS,
 };
 
 // Stops the game with every problem listed, rather than failing somewhere later

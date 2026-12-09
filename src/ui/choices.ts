@@ -16,6 +16,8 @@ export interface ChoiceOffer {
 	// The building plan's panel takes more cards
 	className?: string;
 	omen?: { name: string; text: string };
+	// A line under the omen, such as the vows the game is played under
+	note?: string;
 	speaker: string;
 	text: string;
 	// Skills to take into the night: two of them have to be picked
@@ -36,6 +38,9 @@ export function offerChoice(parent: HTMLElement, offer: ChoiceOffer,
 	if (offer.omen !== undefined) {
 		panel.append(element('div', 'choiceOmen',
 			element('div', 'omenName', offer.omen.name), element('div', 'omenText', offer.omen.text)));
+	}
+	if (offer.note !== undefined) {
+		panel.append(element('div', 'choiceNote', offer.note));
 	}
 	panel.append(element('div', 'choiceSpeaker', offer.speaker), element('div', 'choiceText', offer.text));
 

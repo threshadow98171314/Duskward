@@ -27,6 +27,7 @@ import { canBuild as canBuildIn, nextSite, siteBars } from '../core/progress.ts'
 import { dragonMultiplier, monsterMultiplier, WARD_BITE } from '../core/combat.ts';
 import { CONSEQUENCES } from '../content/story.ts';
 import { consequences } from '../core/story.ts';
+import { FEWEST_DAY_MOVES } from '../core/vows.ts';
 
 var hasteTick = false;
 var dude = null;
@@ -947,10 +948,11 @@ function advanceTime(steps) {
 	}
 }
 
-// The day and night, with tonight's blessing (or its price) on the length of the night
+// The day and night, with tonight's blessing (or its price) on the length of the
+// night, and the vows of the game on both
 function clockLengths() {
 	return {
-		dayMoves: World.options.dayMoves,
+		dayMoves: Math.max(FEWEST_DAY_MOVES, World.options.dayMoves + GameState.vowRules().dayMoves),
 		nightMoves: Math.max(5, World.options.nightMoves + Blessings.modifiers().nightMoves)
 	};
 }
@@ -1096,9 +1098,10 @@ function wipeMonsters() {
 	}
 }
 
+// Each move by day costs the keeper a point of health, or more under a vow of famine
 function makeDudeHungry() {
 	if(dude != null) {
-		dude.takeDamage(1);
+		dude.takeDamage(1 + GameState.vowRules().hunger);
 	}
 }
 

@@ -7,6 +7,7 @@ import type { AchievementDef } from '../core/achievements.ts';
 import { MAX_LEVEL } from '../core/progress.ts';
 import { BOSSES } from './bosses.ts';
 import { MONSTERS } from './monsters.ts';
+import { VOWS } from './vows.ts';
 
 // Sera tells of every monster the first time it comes, and of each boss as it
 // arrives: once all of that is told, the bestiary is full
@@ -47,4 +48,9 @@ export const ACHIEVEMENTS: Record<string, AchievementDef> = {
 	endingValley: { if: [{ flag: 'ending', is: 'valley' }] },
 	endingCult: { if: [{ flag: 'ending', is: 'cult' }], hidden: true },
 	newGamePlus: { if: [{ count: 'PRESTIGE', atLeast: 1 }] },
+
+	// New Game+ under vows
+	firstVow: { if: [{ vows: 1 }] },
+	threeVows: { on: 'eclipseFalls', if: [{ vows: 3 }] },
+	everyVow: { on: 'eclipseFalls', if: [{ vows: Object.keys(VOWS).length }] },
 };

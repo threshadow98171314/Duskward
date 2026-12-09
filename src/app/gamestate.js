@@ -9,6 +9,8 @@ import * as Progress from '../core/progress.ts';
 import { randomSeed } from '../core/random.ts';
 import { CONSEQUENCES } from '../content/story.ts';
 import { consequences } from '../core/story.ts';
+import { VOWS } from '../content/vows.ts';
+import { knownVows, vowRules } from '../core/vows.ts';
 
 var loadedSlot = 0;
 var GameState = {
@@ -32,6 +34,7 @@ var GameState = {
 		this.seed = randomSeed();
 		this.loadout = null;
 		this.lastFallDay = 0;
+		this.vows = [];
 		this.ward = 0;
 		this.gauge = 0;
 		this.health = this.maxHealth();
@@ -94,6 +97,7 @@ var GameState = {
 				this.seed = savedState.seed || randomSeed();
 				this.loadout = savedState.loadout || null;
 				this.lastFallDay = savedState.lastFallDay || 0;
+				this.vows = Array.isArray(savedState.vows) ? savedState.vows : [];
 				this.ward = 0;
 				this.gauge = savedState.gauge || 0;
 			} else {
@@ -128,6 +132,7 @@ var GameState = {
 				sunWholeOn: this.sunWholeOn,
 				seed: this.seed,
 				loadout: this.loadout,
+				vows: this.vows || [],
 				gauge: this.gauge
 			};
 			for(var b in this.buildings) {
@@ -163,11 +168,22 @@ var GameState = {
 		}
 	},
 	
-	doPrestige: function() {
+	// New Game+: the village starts over, under the vows taken on for it. The most
+	// vows ever taken at once is counted.
+	doPrestige: function(vows) {
 		this.buildings.length = 0;
 		this.stores.length = 0;
 		this.prestige = this.prestige ? this.prestige + 1 : 1;
+		this.vows = knownVows(VOWS, vows || []);
+		if(this.vows.length > 0) {
+			this.setIfHigher('VOWS', this.vows.length);
+		}
 		this.save();
+	},
+
+	// What the vows of this game change (src/core/vows.ts)
+	vowRules: function() {
+		return vowRules(VOWS, this.vows || []);
 	},
 	
 	savePersistents: function() {
@@ -279,7 +295,8 @@ var GameState = {
 		var lost = consequences(CONSEQUENCES, this.storyFlags || {}).reduce(function(sum, effect) {
 			return effect.type == 'wardMax' ? sum + effect.add : sum;
 		}, 0);
-		return Math.max(0, 5 + 5 * this.buildingLevel('lighthouse') + lost);
+		// A vow can thin it
+		return Math.ceil(Math.max(0, 5 + 5 * this.buildingLevel('lighthouse') + lost) * this.vowRules().wardShare);
 	},
 
 	skillLevel: function() {

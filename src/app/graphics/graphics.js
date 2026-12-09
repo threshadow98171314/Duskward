@@ -19,6 +19,7 @@ import Settings from '../settings.js';
 import { ACHIEVEMENTS } from '../../content/achievements.ts';
 import { earnedCount } from '../../core/achievements.ts';
 import { deviceStorage, readEarned } from '../../platform/achievements.ts';
+import VowGraphics from './vows.js';
 
 var textStore;
 var _ww = null, _wh = null;
@@ -149,18 +150,26 @@ function continueGame() {
 	}, 2800);
 }
 
+// New Game+ begins under the vows the keeper takes on; or the end comes back down,
+// if they turn back
 function newGamePlus() {
 	ending().hide();
-	BoardGraphics.el().classList.remove('dragonFight');
-	var page = document.body.classList;
-	page.remove('night');
-	setTimeout(function() {
-		page.add('fadeOut');
-		EventManager.trigger('prestige');
-	}, 1400);
-	setTimeout(function() {
-		page.remove('bigExplosion', 'fadeOut');
-	}, 2800);
+	VowGraphics.choose(State.vows, function(vows) {
+		if(vows == null) {
+			ending().comeBack();
+			return;
+		}
+		BoardGraphics.el().classList.remove('dragonFight');
+		var page = document.body.classList;
+		page.remove('night');
+		setTimeout(function() {
+			page.add('fadeOut');
+			EventManager.trigger('prestige', [vows]);
+		}, 1400);
+		setTimeout(function() {
+			page.remove('bigExplosion', 'fadeOut');
+		}, 2800);
+	});
 }
 
 function dropBlock(block, building) {

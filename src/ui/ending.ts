@@ -1,6 +1,7 @@
 // The end of the game, once the last ending is told: everything the keeper did,
 // counted up, and the choice to play on, or to begin again knowing what they know
-// (new game plus). It comes down over the page, and goes back up once chosen.
+// (new game plus, under vows: see vows.ts). It comes down over the page, and goes
+// back up once chosen.
 
 import { element, onPress, settle } from './dom.ts';
 
@@ -32,6 +33,11 @@ export class EndScreen {
 
 	hide(): void {
 		this.panel?.classList.remove('down');
+	}
+
+	// Comes down again as it was, when the keeper turns back from New Game+
+	comeBack(): void {
+		this.panel?.classList.add('down');
 	}
 
 	private endGame(): HTMLElement {

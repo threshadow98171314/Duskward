@@ -13,7 +13,7 @@ function percent(scale) {
 	return Math.round(scale * 100);
 }
 
-// What a boon does, in words, from its numbers
+// What a boon does, in words, from its numbers; or a vow's rule (src/core/vows.ts)
 function describe(boon) {
 	switch(boon.type) {
 	case 'fill':
@@ -31,11 +31,19 @@ function describe(boon) {
 	case 'calm':
 		return G().getText('BOON_CALM');
 	case 'loot':
-		return G().getText('BOON_LOOT', boon.scale);
+		return boon.scale >= 1 ? G().getText('BOON_LOOT', boon.scale) : G().getText('BOON_LOOT_DOWN', percent(boon.scale));
 	case 'arrivals':
 		return G().getText('BOON_ARRIVALS', boon.count, G().getText('MONSTER_NAMES')[boon.monster]);
 	case 'chainCall':
 		return G().getText('BOON_CHAIN_CALL', boon.waves);
+	case 'dayMoves':
+		return G().getText(boon.moves > 0 ? 'RULE_DAY_LONGER' : 'RULE_DAY_SHORTER', Math.abs(boon.moves));
+	case 'hunger':
+		return G().getText('RULE_HUNGER', boon.add);
+	case 'offers':
+		return G().getText('RULE_OFFERS', boon.count);
+	case 'wardShare':
+		return G().getText('RULE_WARD_SHARE', percent(boon.share));
 	}
 	return '';
 }
@@ -67,8 +75,9 @@ export default {
 	init: function() {
 	},
 
-	// Shows tonight's omen and the choice; done(blessing or null, skills or null) once the keeper has chosen
-	offer: function(omen, ids, skills, done, blessings) {
+	// Shows tonight's omen, the vows of the game and the choice; done(blessing or null,
+	// skills or null) once the keeper has chosen
+	offer: function(omen, ids, skills, done, blessings, vows) {
 		blessings = blessings || {};
 		var omenText = G().getText('OMEN_WORDS')[omen.id];
 		if(omen.effects.length > 0) {
@@ -76,6 +85,9 @@ export default {
 		}
 		offerChoice(document.getElementById('gameContainer'), {
 			omen: { name: G().getText('OMEN', G().getText('OMEN_NAMES')[omen.id]), text: omenText },
+			note: vows && vows.length > 0 ? G().getText('VOWS_KEPT', vows.map(function(id) {
+				return G().getText('VOW_NAMES')[id];
+			}).join(G().getText('LIST_JOIN'))) : undefined,
 			speaker: G().getText('SERA'),
 			text: G().getText('DUSK_CHOICE'),
 			skills: skills ? {

@@ -22,6 +22,7 @@ export default {
 	ECLIPSES: '擊敗蝕日者',
 	CASUALNIGHTS: '休閒模式的夜晚',
 	PRESTIGE: '新遊戲＋次數',
+	VOWS: '最多同時立下的誓約',
 	DIFFICULTY: '難度',
 	LANGUAGE: '語言',
 	NEWGAME: '新遊戲',
@@ -128,7 +129,6 @@ export default {
 	ACHIEVEMENTS_COUNT: '成就 {0}／{1}',
 	ACHIEVEMENT_EARNED: '成就達成',
 	ACHIEVEMENTS_EARNED: '達成 {0} 個成就',
-	ACHIEVEMENTS_AND: '、',
 	ACHIEVEMENT_ON: '{0} 達成',
 	ACHIEVEMENT_SECRET: '還是個祕密。',
 	ACHIEVEMENTS: {
@@ -156,7 +156,10 @@ export default {
 		endingSky: { name: '歸還天空', text: '讓晨光之心回到天上。' },
 		endingValley: { name: '山谷的太陽', text: '讓晨光之心留在山谷。' },
 		endingCult: { name: '長夜的盟約', text: '把晨光之心交給蝕教。' },
-		newGamePlus: { name: '再一次黎明', text: '開始新遊戲＋。' }
+		newGamePlus: { name: '再一次黎明', text: '開始新遊戲＋。' },
+		firstVow: { name: '對暮光立誓', text: '立下誓約，開始新遊戲＋。' },
+		threeVows: { name: '三重誓約', text: '在至少三條誓約下擊敗蝕日者。' },
+		everyVow: { name: '誓約全守', text: '立下全部的誓約，擊敗蝕日者。' }
 	},
 	// The settings, opened from the menu (src/app/graphics/settings.js)
 	SETTINGS: '設定',
@@ -233,6 +236,29 @@ export default {
 	BOON_XP_UP: '經驗 ×{0}',
 	BOON_XP_DOWN: '經驗只剩 {0}%',
 	BOON_CALM: '影魅、燈蛾和暮鴉不會出現',
+	BOON_LOOT_DOWN: '寶箱掉落機會只剩 {0}%',
+	// New Game+ under vows (src/app/graphics/vows.js), and what the vows ask that a night's boons do not
+	VOW_CHOICE: '太陽回來了，可是長夜總有一天還會再來。如果你願意再守一次，可以對暮光立下誓約：每一條都會讓夜晚更難熬，也會讓你學到更多。',
+	VOW_NAMES: {
+		longNights: '漫漫長夜',
+		thickShadows: '濃影',
+		shadesAbroad: '影潮不退',
+		shortDays: '短晝',
+		famine: '饑荒',
+		scantBlessings: '吝嗇的暮光',
+		thinWard: '薄弱的結界',
+		scarceChests: '兩手空空'
+	},
+	VOWS_TOTAL: '立下 {0} 條誓約：經驗 ×{1}',
+	VOWS_NONE: '不立誓約也可以，長夜照樣會來。',
+	VOWS_BEGIN: '開始新遊戲＋',
+	VOWS_BACK: '返回',
+	VOWS_KEPT: '誓約：{0}',
+	RULE_DAY_LONGER: '白天多 {0} 步',
+	RULE_DAY_SHORTER: '白天少 {0} 步',
+	RULE_HUNGER: '白天每走一步多餓掉 {0} 點生命',
+	RULE_OFFERS: '黃昏只有 {0} 個祝福可選',
+	RULE_WARD_SHARE: '結界只有 {0}% 的強度',
 	// Monster names, by monster
 	MONSTER_NAMES: {
 		zombie: '蹣跚影',

@@ -673,6 +673,13 @@ body.night {
 	margin-bottom: 12px;
 }
 
+/* The vows the game is played under, below the omen */
+.choiceNote {
+	margin: -4px 0 10px;
+	font-size: 0.85em;
+	color: #f0a0a0;
+}
+
 .skillPicks {
 	margin-bottom: 12px;
 	padding: 8px;
@@ -767,6 +774,82 @@ body.night {
 @media (max-width: 480px) {
 	.choiceCards {
 		flex-direction: column;
+	}
+}
+
+/** The vows, as New Game+ begins **/
+
+/* Over the white of the sun's return, in the middle of the screen; it scrolls on a short one */
+.duskChoice.vowChoice {
+	position: fixed;
+	z-index: 102;
+	top: 50%;
+	max-width: 480px;
+	max-height: 94vh;
+	max-height: 94dvh;
+	overflow-y: auto;
+	box-sizing: border-box;
+	transform: translate(-50%, -50%);
+}
+
+.vowCards {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+
+.vowCard {
+	opacity: 0.75;
+}
+
+.vowCard.picked {
+	opacity: 1;
+	border-color: #ffd27a;
+	background: rgba(242, 154, 58, 0.3);
+	box-shadow: inset 0 0 0 1px #ffd27a;
+}
+
+.vowCard .cardPrice {
+	margin-top: 0;
+}
+
+.vowCard .cardGift {
+	margin-top: 6px;
+}
+
+.vowTotal {
+	margin: 12px 0 10px;
+	text-align: center;
+	color: #ffe9a0;
+}
+
+.vowBegin {
+	padding: 10px;
+	border: 1px solid #ffd27a;
+	border-radius: 6px;
+	background: rgba(242, 154, 58, 0.35);
+	color: #ffe9a0;
+	font-weight: bold;
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 200ms linear;
+}
+
+.vowBegin:hover {
+	background: rgba(242, 154, 58, 0.55);
+}
+
+@media (max-width: 480px) {
+	.duskChoice.vowChoice {
+		padding: 12px;
+	}
+
+	.vowCards {
+		gap: 6px;
+	}
+
+	.vowCard {
+		padding: 8px 6px;
 	}
 }
 

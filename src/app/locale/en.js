@@ -22,6 +22,7 @@ export default {
 	ECLIPSES: 'Eclipses Defeated',
 	CASUALNIGHTS: 'Casual Nights',
 	PRESTIGE: 'New Game+ Runs',
+	VOWS: 'Most Vows Taken',
 	DIFFICULTY: 'Difficulty',
 	LANGUAGE: 'Language',
 	NEWGAME: 'New Game',
@@ -128,7 +129,6 @@ export default {
 	ACHIEVEMENTS_COUNT: 'Achievements {0}/{1}',
 	ACHIEVEMENT_EARNED: 'Achievement earned',
 	ACHIEVEMENTS_EARNED: '{0} achievements earned',
-	ACHIEVEMENTS_AND: ', ',
 	ACHIEVEMENT_ON: 'Earned {0}',
 	ACHIEVEMENT_SECRET: 'Still a secret.',
 	ACHIEVEMENTS: {
@@ -156,7 +156,10 @@ export default {
 		endingSky: { name: 'Back to the Sky', text: 'Let the Dawn Heart go back to the sky.' },
 		endingValley: { name: 'The Valley\'s Own Sun', text: 'Keep the Dawn Heart in the valley.' },
 		endingCult: { name: 'Pact of the Long Night', text: 'Hand the Dawn Heart to the cult.' },
-		newGamePlus: { name: 'Another Dawn', text: 'Begin a New Game+.' }
+		newGamePlus: { name: 'Another Dawn', text: 'Begin a New Game+.' },
+		firstVow: { name: 'Sworn to the Dusk', text: 'Begin a New Game+ under a vow.' },
+		threeVows: { name: 'Thrice Sworn', text: 'Defeat the Eclipse under at least three vows.' },
+		everyVow: { name: 'Every Vow Kept', text: 'Defeat the Eclipse under every vow.' }
 	},
 	// The settings, opened from the menu (src/app/graphics/settings.js)
 	SETTINGS: 'Settings',
@@ -233,6 +236,29 @@ export default {
 	BOON_XP_UP: 'Experience ×{0}',
 	BOON_XP_DOWN: 'Experience down to {0}%',
 	BOON_CALM: 'No shades, lampmoths or dusk crows',
+	BOON_LOOT_DOWN: 'Chests drop only {0}% as often',
+	// New Game+ under vows (src/app/graphics/vows.js), and what the vows ask that a night's boons do not
+	VOW_CHOICE: 'The sun is back, but the long night will come again one day. If you will keep watch once more, you can make vows to the dusk: each makes the nights harder to last, and teaches you more.',
+	VOW_NAMES: {
+		longNights: 'Long Nights',
+		thickShadows: 'Thick Shadows',
+		shadesAbroad: 'Endless Tide',
+		shortDays: 'Short Days',
+		famine: 'Famine',
+		scantBlessings: 'Scant Blessings',
+		thinWard: 'Thin Ward',
+		scarceChests: 'Empty Hands'
+	},
+	VOWS_TOTAL: 'Vows taken: {0}, experience ×{1}',
+	VOWS_NONE: 'No vows is fine too. The night will come all the same.',
+	VOWS_BEGIN: 'Begin New Game+',
+	VOWS_BACK: 'Back',
+	VOWS_KEPT: 'Vows: {0}',
+	RULE_DAY_LONGER: 'Days last {0} more moves',
+	RULE_DAY_SHORTER: 'Days last {0} fewer moves',
+	RULE_HUNGER: 'Hunger takes {0} more health with each move by day',
+	RULE_OFFERS: 'Only {0} blessings to choose from at dusk',
+	RULE_WARD_SHARE: 'The ward holds only {0}% of its strength',
 	// Monster names, by monster
 	MONSTER_NAMES: {
 		zombie: 'Shambler',

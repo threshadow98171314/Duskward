@@ -13,7 +13,9 @@ export type AchievementCondition =
 	| { built: string }
 	// Every one of these chapters has been told: Sera tells of each monster the
 	// first time it comes, so this is how the bestiary is full
-	| { toldAll: readonly string[] };
+	| { toldAll: readonly string[] }
+	// At least this many vows are taken on (see vows.ts)
+	| { vows: number };
 
 export interface AchievementDef {
 	// The event that earns it, when its conditions read the event's argument.
@@ -27,6 +29,8 @@ export interface AchievementDef {
 export interface AchievementState extends StoryState {
 	// The class names of the buildings built
 	built: readonly string[];
+	// How many vows this game is played under
+	vows: number;
 }
 
 function met(condition: AchievementCondition, arg: unknown, state: AchievementState): boolean {
@@ -34,6 +38,8 @@ function met(condition: AchievementCondition, arg: unknown, state: AchievementSt
 		return state.built.includes(condition.built);
 	} else if ('toldAll' in condition) {
 		return condition.toldAll.every((id) => state.told[id] === true);
+	} else if ('vows' in condition) {
+		return state.vows >= condition.vows;
 	}
 	return holds(condition, arg, state);
 }

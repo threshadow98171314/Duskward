@@ -3,6 +3,8 @@ import State from './gamestate.js';
 import Graphics from './graphics/graphics.js';
 import { ACHIEVEMENTS } from '../content/achievements.ts';
 import { earnedNow } from '../core/achievements.ts';
+import { VOWS } from '../content/vows.ts';
+import { knownVows } from '../core/vows.ts';
 import { deviceStorage, keepEarned, readEarned } from '../platform/achievements.ts';
 import { AchievementToasts } from '../ui/achievements.ts';
 
@@ -53,6 +55,7 @@ function state() {
 		counts: State.counts || {},
 		flags: State.storyFlags || {},
 		told: State.storySeen || {},
+		vows: knownVows(VOWS, State.vows || []).length,
 		built: (State.buildings || []).filter(function(building) {
 			return building.built;
 		}).map(function(building) {
@@ -91,7 +94,7 @@ function announce(ids) {
 	var names = ids.map(function(id) {
 		return texts[id].name;
 	});
-	var shown = names.slice(0, 3).join(G().getText('ACHIEVEMENTS_AND')) + (names.length > 3 ? '…' : '');
+	var shown = names.slice(0, 3).join(G().getText('LIST_JOIN')) + (names.length > 3 ? '…' : '');
 	toasts.show(ids.length == 1 ? G().getText('ACHIEVEMENT_EARNED') : G().getText('ACHIEVEMENTS_EARNED', ids.length), shown);
 }
 

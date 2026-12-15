@@ -1,10 +1,11 @@
 // Plays the board without a screen, to see how the rules work out over many moves:
 // how long chains run, how often the board runs out of moves, how much a move
 // gathers, how often power tiles turn up, and how often a move earns a bounty (as
-// if by day). The player picks among the swaps that make a match at random, and
-// the same seed always plays the same game. It also stages fights on the field,
-// to see how long a monster takes to beat and what it costs the keeper, and plays
-// whole nights, to see what a blessing or an omen does to one.
+// if by day). The player picks among the swaps that make a match at random, or the
+// one that looks to gather the most, and the same seed always plays the same game.
+// It also stages fights on the field, to see how long a monster takes to beat and
+// what it costs the keeper, and plays whole nights, to see what a blessing, an omen
+// or a vow does to one.
 
 import type { NightModifiers } from './blessings.ts';
 import { type Board, createBoard, fillBoard, type Position, resolveWave, swapTiles, type TileWeights, validMoves } from './board.ts';
@@ -13,7 +14,7 @@ import { createField, type FieldHost, living, type MonsterDef, spawn, tick } fro
 import { bounty } from './harvest.ts';
 import { type Call, chainCalls, nightfallCalls } from './night.ts';
 import { maxHealth } from './progress.ts';
-import { createRandom } from './random.ts';
+import { createRandom, type Random } from './random.ts';
 
 export interface SimulationOptions {
 	seed: number;
@@ -21,8 +22,13 @@ export interface SimulationOptions {
 	weights: TileWeights;
 	rows?: number;
 	columns?: number;
-	// Called after every move has settled, e.g. to check the board
-	onMove?: (board: Board) => void;
+	// How the player picks a swap: at random among those that make a match, or the one
+	// that looks to gather the most tiles, the bounty included (the tiles that will drop
+	// in are anyone's guess)
+	player?: 'random' | 'greedy';
+	// Called after every move has settled, with what it gathered (the bounty included),
+	// e.g. to check the board
+	onMove?: (board: Board, gathered: Record<string, number>) => void;
 }
 
 export interface SimulationReport {
@@ -60,7 +66,9 @@ export function simulate(options: SimulationOptions): SimulationReport {
 			fillBoard(board, options.weights, tiles);
 			moves = validMoves(board);
 		}
-		const [a, b] = moves[player.int(moves.length)];
+		const [a, b] = options.player === 'greedy' ?
+			moves[best(moves.map((option) => total(harvest(foresee(board, option, context, move)))), player)] :
+			moves[player.int(moves.length)];
 		swapTiles(board, a, b);
 		let chain = 0;
 		const gatheredThisMove: Record<string, number> = {};
@@ -83,27 +91,51 @@ export function simulate(options: SimulationOptions): SimulationReport {
 		const earned = bounty(gatheredThisMove);
 		if (earned !== null) {
 			bounties++;
-			bountyTiles += Object.values(earned.extra).reduce((sum, n) => sum + n, 0);
+			bountyTiles += total(earned.extra);
 		}
-		options.onMove?.(board);
+		options.onMove?.(board, harvest([gatheredThisMove]));
 	}
 
 	chains.sort((x, y) => x - y);
 	const percentile = (p: number) => chains[Math.min(chains.length - 1, Math.floor(chains.length * p))];
-	const total = Object.values(gathered).reduce((sum, n) => sum + n, 0);
 	const round = (n: number) => Math.round(n * 10) / 10;
 	return {
 		moves: options.moves,
 		waves,
 		chains: { median: percentile(0.5), p90: percentile(0.9), p99: percentile(0.99), max: chains[chains.length - 1] },
 		reshuffles,
-		gatheredPerMove: round(total / options.moves),
+		gatheredPerMove: round(total(gathered) / options.moves),
 		gathered: Object.fromEntries(Object.entries(gathered).sort()),
 		lanternsPer100: round(lanterns / options.moves * 100),
 		sunsPer100: round(suns / options.moves * 100),
 		bountiesPer100: round(bounties / options.moves * 100),
 		bountyPerMove: round(bountyTiles / options.moves),
 	};
+}
+
+// All a move gathers, wave by wave, and the bounty it earns on top
+function harvest(waves: Record<string, number>[]): Record<string, number> {
+	const gathered: Record<string, number> = {};
+	for (const wave of waves) {
+		for (const [tile, count] of Object.entries(wave)) {
+			gathered[tile] = (gathered[tile] ?? 0) + count;
+		}
+	}
+	for (const [tile, count] of Object.entries(bounty(gathered)?.extra ?? {})) {
+		gathered[tile] += count;
+	}
+	return gathered;
+}
+
+function total(tiles: Record<string, number>): number {
+	return Object.values(tiles).reduce((sum, n) => sum + n, 0);
+}
+
+// The best of a few choices by their worth, ties broken at random
+function best(worths: number[], random: Random): number {
+	const top = Math.max(...worths);
+	const ties = worths.flatMap((value, i) => value === top ? [i] : []);
+	return ties[random.int(ties.length)];
 }
 
 export interface Keeper {
@@ -170,6 +202,8 @@ export interface NightStage {
 	wardMax: number;
 	weights: TileWeights;
 	spawns: Record<string, string>;
+	// How much stronger the monsters are in New Game+ (combat.ts, monsterMultiplier)
+	multiplier?: number;
 }
 
 export interface NightSetup {
@@ -191,7 +225,9 @@ export interface NightReport {
 	damageTaken: number;
 	seconds: number;
 	moves: number;
+	// The monsters called up, and those the keeper felled before the dawn
 	monsters: number;
+	felled: number;
 	xp: number;
 }
 
@@ -265,7 +301,7 @@ export function simulateNight(seed: number, setup: NightSetup): NightReport {
 		nextTask: () => null,
 	};
 
-	let time = 0, xp = 0, moves = 0, monsters = 0;
+	let time = 0, xp = 0, moves = 0, monsters = 0, felled = 0;
 	const length = Math.max(5, NIGHT_MOVES + night.nightMoves);
 	// How much the player wants a move, by what they expect it to gather: each kind
 	// of tile once for every wave that gathers it
@@ -276,17 +312,11 @@ export function simulateNight(seed: number, setup: NightSetup): NightReport {
 			expected.filter((kind) => kind === 'f').length * 1.5 +
 			(callers === 0 ? 0 : callers <= 2 ? 1 : -1.5 * (callers - 2));
 	};
-	// The best move, ties broken at random
-	const pick = (worths: number[]): number => {
-		const best = Math.max(...worths);
-		const ties = worths.flatMap((value, i) => value === best ? [i] : []);
-		return ties[player.int(ties.length)];
-	};
 	let called: string[] = [];
 	const call = (kind: string, count: number) => {
 		called.push(kind);
 		spawn(field, kind, setup.monsters[kind], sides.next() < 0.5 ? 'left' : 'right',
-			{ tiles: count, healthScale: night.monsterHealth, damageBonus: night.monsterDamage });
+			{ tiles: count, multiplier: stage.multiplier, healthScale: night.monsterHealth, damageBonus: night.monsterDamage });
 		monsters++;
 	};
 	const run = () => {
@@ -297,6 +327,7 @@ export function simulateNight(seed: number, setup: NightSetup): NightReport {
 				if (event.type === 'monsterGone' && !event.monster.wiped) {
 					xp += Math.max(1, Math.round(event.monster.xp * night.xp));
 					time++;
+					felled++;
 				}
 			}
 		}
@@ -320,7 +351,8 @@ export function simulateNight(seed: number, setup: NightSetup): NightReport {
 			fillBoard(board, stage.weights, tiles);
 			options = validMoves(board);
 		}
-		const [a, b] = options[pick(options.map((move) => worth(foresee(board, move, context, moves))))];
+		const worths = options.map((move) => worth(foresee(board, move, context, moves).flatMap((wave) => Object.keys(wave))));
+		const [a, b] = options[best(worths, player)];
 		swapTiles(board, a, b);
 		moves++;
 		called = [];
@@ -364,13 +396,15 @@ export function simulateNight(seed: number, setup: NightSetup): NightReport {
 		seconds: Math.round(field.time / 100) / 10,
 		moves,
 		monsters,
+		felled,
 		xp,
 	};
 }
 
 // What a move might gather, played out on a copy of the board with a guess at the
-// tiles that drop in: the kind of each tile gathered, once for every wave
-function foresee(board: Board, [a, b]: [Position, Position], context: { weights: TileWeights; gems: boolean }, guess: number): string[] {
+// tiles that drop in: the tiles each wave gathers, by kind
+function foresee(board: Board, [a, b]: [Position, Position], context: { weights: TileWeights; gems: boolean }, guess: number):
+	Record<string, number>[] {
 	const copy: Board = {
 		...board,
 		tiles: [...board.tiles],
@@ -379,9 +413,9 @@ function foresee(board: Board, [a, b]: [Position, Position], context: { weights:
 	};
 	const random = createRandom(guess);
 	swapTiles(copy, a, b);
-	const kinds: string[] = [];
+	const waves: Record<string, number>[] = [];
 	for (let wave = resolveWave(copy, context, random); wave.matched; wave = resolveWave(copy, context, random)) {
-		kinds.push(...Object.keys(wave.gathered));
+		waves.push(wave.gathered);
 	}
-	return kinds;
+	return waves;
 }

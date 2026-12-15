@@ -11,7 +11,7 @@ function G() {
 	return Graphics;
 }
 
-// An experience scale, as it is written: ×1.15, ×2.64
+// An experience scale, as it is written: ×1.15, ×2.52
 function scale(value) {
 	return String(Math.round(value * 100) / 100);
 }

@@ -28,8 +28,8 @@ describe('vows', () => {
 			'longNights']);
 		expect(rules).toMatchObject({ dayMoves: -5, hunger: 1, offers: 2, wardShare: 0.5 });
 		// The rest hold every night, as a blessing's boons do for one
-		expect(nightModifiers(null, rules.night)).toMatchObject({ nightMoves: 3, monsterHealth: 1.25 });
-		expect(nightModifiers(null, rules.night).xp).toBeCloseTo(1.15 * 1.3 * 1.1 * 1.1 * 1.05 * 1.1);
+		expect(nightModifiers(null, rules.night)).toMatchObject({ nightMoves: 3, monsterHealth: 1.15 });
+		expect(nightModifiers(null, rules.night).xp).toBeCloseTo(1.15 * 1.3 * 1.1 * 1.1 * 1.05 * 1.05);
 		expect(nightModifiers(null, vowRules(VOWS, ['shadesAbroad', 'scarceChests']).night))
 			.toMatchObject({ chainCall: 2, loot: 0.5 });
 	});
@@ -150,7 +150,7 @@ describe('a game under vows', () => {
 		EventManager.init();
 		expect(Blessings.modifiers()).toMatchObject({ xp: 1, monsterHealth: 1 });
 		held.vows = ['thickShadows'];
-		expect(Blessings.modifiers()).toMatchObject({ xp: VOWS.thickShadows.xp, monsterHealth: 1.25 });
+		expect(Blessings.modifiers()).toMatchObject({ xp: VOWS.thickShadows.xp, monsterHealth: 1.15 });
 		Blessings.addTonight([{ type: 'xp', scale: 2 }]);
 		expect(Blessings.modifiers().xp).toBeCloseTo(2 * VOWS.thickShadows.xp);
 		// Morning clears the night's own, not the vows

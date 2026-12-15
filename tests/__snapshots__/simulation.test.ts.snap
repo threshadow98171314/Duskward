@@ -107,6 +107,81 @@ exports[`simulated fights > play out like this for each monster 1`] = `
 }
 `;
 
+exports[`simulated nights > cost this much under each vow, in New Game+ and in the daily challenge 1`] = `
+{
+  "all": {
+    "New Game+ night 16": "417% / 699 xp",
+    "New Game+ night 2": "124% / 321 xp",
+    "New Game+ night 25": "1132% / 968 xp",
+    "New Game+ night 8": "171% / 510 xp",
+    "daily challenge": "158% / 330 xp",
+  },
+  "famine": {
+    "New Game+ night 16": "253% / 264 xp",
+    "New Game+ night 2": "83% / 94 xp",
+    "New Game+ night 25": "768% / 385 xp",
+    "New Game+ night 8": "108% / 187 xp",
+    "daily challenge": "42% / 98 xp",
+  },
+  "longNights": {
+    "New Game+ night 16": "318% / 348 xp",
+    "New Game+ night 2": "89% / 117 xp",
+    "New Game+ night 25": "998% / 516 xp",
+    "New Game+ night 8": "123% / 239 xp",
+    "daily challenge": "50% / 124 xp",
+  },
+  "plain": {
+    "New Game+ night 16": "253% / 239 xp",
+    "New Game+ night 2": "83% / 88 xp",
+    "New Game+ night 25": "768% / 349 xp",
+    "New Game+ night 8": "108% / 169 xp",
+    "daily challenge": "42% / 90 xp",
+  },
+  "scantBlessings": {
+    "New Game+ night 16": "253% / 249 xp",
+    "New Game+ night 2": "83% / 89 xp",
+    "New Game+ night 25": "768% / 366 xp",
+    "New Game+ night 8": "108% / 179 xp",
+    "daily challenge": "42% / 94 xp",
+  },
+  "scarceChests": {
+    "New Game+ night 16": "253% / 264 xp",
+    "New Game+ night 2": "83% / 94 xp",
+    "New Game+ night 25": "768% / 385 xp",
+    "New Game+ night 8": "108% / 187 xp",
+    "daily challenge": "42% / 98 xp",
+  },
+  "shadesAbroad": {
+    "New Game+ night 16": "236% / 256 xp",
+    "New Game+ night 2": "97% / 123 xp",
+    "New Game+ night 25": "672% / 356 xp",
+    "New Game+ night 8": "129% / 192 xp",
+    "daily challenge": "92% / 127 xp",
+  },
+  "shortDays": {
+    "New Game+ night 16": "253% / 264 xp",
+    "New Game+ night 2": "83% / 94 xp",
+    "New Game+ night 25": "768% / 385 xp",
+    "New Game+ night 8": "108% / 187 xp",
+    "daily challenge": "42% / 98 xp",
+  },
+  "thickShadows": {
+    "New Game+ night 16": "316% / 309 xp",
+    "New Game+ night 2": "88% / 113 xp",
+    "New Game+ night 25": "938% / 451 xp",
+    "New Game+ night 8": "124% / 219 xp",
+    "daily challenge": "58% / 118 xp",
+  },
+  "thinWard": {
+    "New Game+ night 16": "258% / 249 xp",
+    "New Game+ night 2": "84% / 89 xp",
+    "New Game+ night 25": "778% / 367 xp",
+    "New Game+ night 8": "112% / 179 xp",
+    "daily challenge": "53% / 96 xp",
+  },
+}
+`;
+
 exports[`simulated nights > cost this much with each blessing, omen and bargain 1`] = `
 {
   "afterglowSpring": {
@@ -217,6 +292,88 @@ exports[`simulated nights > cost this much with each blessing, omen and bargain 
     "night 25": "410% / 697 xp",
     "night 8": "318% / 358 xp",
   },
+}
+`;
+
+exports[`simulated nights > score the daily challenge like this 1`] = `
+{
+  "famine": {
+    "lasted": "28 of 40",
+    "scores": "1325 / 1476 / 1550 / 1731",
+    "tally": "felled 40, gathered 827, health 41",
+  },
+  "longNights": {
+    "lasted": "21 of 40",
+    "scores": "1385 / 1558 / 1644 / 1806",
+    "tally": "felled 48, gathered 820, health 40",
+  },
+  "no vow": {
+    "lasted": "28 of 40",
+    "scores": "1325 / 1476 / 1550 / 1731",
+    "tally": "felled 40, gathered 827, health 41",
+  },
+  "no vow, moving at random": {
+    "lasted": "28 of 40",
+    "scores": "981 / 1038 / 1135 / 1424",
+    "tally": "felled 40, gathered 437, health 41",
+  },
+  "scantBlessings": {
+    "lasted": "28 of 40",
+    "scores": "1325 / 1476 / 1550 / 1731",
+    "tally": "felled 40, gathered 827, health 41",
+  },
+  "scarceChests": {
+    "lasted": "28 of 40",
+    "scores": "1325 / 1476 / 1550 / 1731",
+    "tally": "felled 40, gathered 827, health 41",
+  },
+  "shadesAbroad": {
+    "lasted": "7 of 40",
+    "scores": "1365 / 1401 / 1476 / 1585",
+    "tally": "felled 41, gathered 815, health 27",
+  },
+  "shortDays": {
+    "lasted": "28 of 40",
+    "scores": "1113 / 1229 / 1340 / 1504",
+    "tally": "felled 40, gathered 609, health 41",
+  },
+  "thickShadows": {
+    "lasted": "18 of 40",
+    "scores": "1287 / 1468 / 1560 / 1696",
+    "tally": "felled 40, gathered 810, health 44",
+  },
+  "thinWard": {
+    "lasted": "24 of 40",
+    "scores": "1300 / 1456 / 1525 / 1716",
+    "tally": "felled 40, gathered 813, health 39",
+  },
+}
+`;
+
+exports[`simulated play > gathers more for a player who looks for the biggest harvest 1`] = `
+{
+  "bountiesPer100": 30.4,
+  "bountyPerMove": 8.4,
+  "chains": {
+    "max": 8,
+    "median": 2,
+    "p90": 4,
+    "p99": 6,
+  },
+  "gathered": {
+    "c": 4214,
+    "f": 2113,
+    "g": 4248,
+    "l": 4143,
+    "s": 4253,
+    "w": 4132,
+  },
+  "gatheredPerMove": 11.6,
+  "lanternsPer100": 27.3,
+  "moves": 2000,
+  "reshuffles": 2,
+  "sunsPer100": 1.6,
+  "waves": 4386,
 }
 `;
 

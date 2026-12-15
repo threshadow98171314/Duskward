@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { DAILY_HIGH } from '../src/content/achievements.ts';
 import { BLESSINGS } from '../src/content/blessings.ts';
+import { DAILY } from '../src/content/daily.ts';
 import { CALLS, MONSTERS } from '../src/content/monsters.ts';
 import { OMENS } from '../src/content/omens.ts';
+import { VOWS } from '../src/content/vows.ts';
 import { type BlessingDef, type Boon, type NightModifiers, nightModifiers } from '../src/core/blessings.ts';
 import { GEM, tileAt } from '../src/core/board.ts';
+import { monsterMultiplier } from '../src/core/combat.ts';
+import { dailyScore } from '../src/core/daily.ts';
 import type { MonsterDef } from '../src/core/field.ts';
+import { maxHealth } from '../src/core/progress.ts';
 import { type Keeper, type NightStage, simulate, simulateFight, simulateNight } from '../src/core/simulate.ts';
+import { vowRules } from '../src/core/vows.ts';
 
 // The tiles on the board as the village grows: brick layer (clay), weaver (cloth), lighthouse (lantern)
 const STAGES = {
@@ -54,6 +61,15 @@ describe('simulated play', () => {
 			[stage, simulate({ seed: 1, moves: 2000, weights })]));
 		expect(report).toMatchSnapshot();
 	});
+
+	// A player who looks for the biggest harvest, on a board with every kind of tile.
+	// The daily challenge's score (below) rests on how much more they gather.
+	it('gathers more for a player who looks for the biggest harvest', () => {
+		const random = simulate({ seed: 1, moves: 2000, weights: STAGES['6 kinds'] });
+		const greedy = simulate({ seed: 1, moves: 2000, weights: STAGES['6 kinds'], player: 'greedy' });
+		expect(greedy.gatheredPerMove + greedy.bountyPerMove).toBeGreaterThan(1.5 * (random.gatheredPerMove + random.bountyPerMove));
+		expect(greedy).toMatchSnapshot();
+	}, 60_000);
 });
 
 // Each monster against a fully armed keeper of about the level that first meets it.
@@ -108,8 +124,29 @@ const NIGHTS: Record<string, NightStage> = {
 	},
 };
 
+// New Game+, where vows are taken: the same villages again, with the keeper a level
+// or two past the castle's and the monsters half again as strong. The days count on
+// from the first game, so the crows come in full flocks.
+const NEW_GAME_PLUS: Record<string, NightStage> = Object.fromEntries(Object.entries(NIGHTS).map(([when, stage], i) =>
+	['New Game+ ' + when, { ...stage, day: stage.day + 30, level: 11 + Math.floor(i / 2), multiplier: monsterMultiplier(1) }]));
+
+// The daily challenge's nights, in the village it starts with (content/daily.ts): the
+// house, the brick layer and the weaver call up vacant mail, gnawers and archers, the
+// blacksmith and the sawmill make stone and wood tiles of level 2, and the lighthouse
+// raises the ward
+const dailyNight = (day: number): NightStage => ({
+	day, level: DAILY.level, stoneLevel: 2, woodLevel: 2, wardMax: 10,
+	weights: STAGES['6 kinds'], spawns: { g: 'hauntedArmour', c: 'rat', l: 'skeleton' },
+});
+
 const playNight = (seed: number, stage: NightStage, night: NightModifiers) =>
 	simulateNight(seed, { stage, night, monsters: MONSTERS as Record<string, MonsterDef>, calls: CALLS });
+
+// A night played under some vows: what they ask of it, and the ward they leave
+const playNightUnder = (seed: number, stage: NightStage, vows: string[]) => {
+	const rules = vowRules(VOWS, vows);
+	return playNight(seed, { ...stage, wardMax: Math.ceil(stage.wardMax * rules.wardShare) }, nightModifiers(null, rules.night));
+};
 
 describe('simulated nights', () => {
 	it('play the same night for the same seed, and last until the dawn', () => {
@@ -154,4 +191,85 @@ describe('simulated nights', () => {
 			}))]));
 		expect(report).toMatchSnapshot();
 	}, 60_000);
+
+	// The same under each vow, and under all of them: in New Game+, and on the daily
+	// challenge's second night, which is played under one. A vow of the days, of dusk or
+	// of the chests costs nothing here: what it asks is by day, or of what the night
+	// brings, so only its experience shows.
+	it('cost this much under each vow, in New Game+ and in the daily challenge', () => {
+		const SEEDS = 24;
+		const stages = { ...NEW_GAME_PLUS, 'daily challenge': dailyNight(DAILY.day + 1) };
+		const choices: Record<string, string[]> = { plain: [] };
+		for (const id of Object.keys(VOWS)) {
+			choices[id] = [id];
+		}
+		choices.all = Object.keys(VOWS);
+		const report = Object.fromEntries(Object.entries(choices).map(([name, vows]) => [name, Object.fromEntries(
+			Object.entries(stages).map(([when, stage]) => {
+				let cost = 0, xp = 0;
+				for (let seed = 1; seed <= SEEDS; seed++) {
+					const night = playNightUnder(seed * 7919, stage, vows);
+					cost += night.damageTaken / maxHealth(stage.level);
+					xp += night.xp;
+				}
+				return [when, Math.round(cost / SEEDS * 100) + '% / ' + Math.round(xp / SEEDS) + ' xp'];
+			}))]));
+		expect(report).toMatchSnapshot();
+	}, 60_000);
+
+	// What the daily challenge scores when the keeper lasts its three nights, under each
+	// day's vow: the quarters and the best of the runs that lasted, and what they felled,
+	// gathered and had left on average, for a player who looks for the biggest harvest by
+	// day and, with no vow, for one who moves at random. Grain heals by day, so the keeper
+	// starts each night unhurt; the stores take the rest of the tiles. The star of the day
+	// should take a good harvest: out of reach moving at random, and within reach for a
+	// keeper who lasts and gathers well.
+	it('score the daily challenge like this', () => {
+		const SEEDS = 40;
+		// World.options.dayMoves
+		const DAY_MOVES = 20;
+		const top = maxHealth(DAILY.level);
+		const play = (vows: string[], player: 'random' | 'greedy') => {
+			const scores: number[] = [];
+			const sums = { felled: 0, gathered: 0, health: 0 };
+			for (let seed = 1; seed <= SEEDS; seed++) {
+				let gathered = 0, felled = 0, health = top;
+				simulate({
+					seed: seed * 104729, moves: DAILY.nights * (DAY_MOVES + vowRules(VOWS, vows).dayMoves), weights: STAGES['6 kinds'], player,
+					onMove: (_board, got) => {
+						gathered += Object.entries(got).reduce((sum, [tile, count]) => tile === 'g' ? sum : sum + count, 0);
+					},
+				});
+				for (let night = 0; night < DAILY.nights && health > 0; night++) {
+					const report = playNightUnder(seed * 7919 + night, dailyNight(DAILY.day + night), vows);
+					felled += report.felled;
+					health = top - report.damageTaken;
+				}
+				if (health > 0) {
+					const score = dailyScore(DAILY, { felled, gathered, health });
+					scores.push(score.total);
+					sums.felled += score.felled;
+					sums.gathered += score.gathered;
+					sums.health += score.health;
+				}
+			}
+			scores.sort((x, y) => x - y);
+			const at = (share: number) => scores[Math.round((scores.length - 1) * share)];
+			return {
+				lasted: scores.length + ' of ' + SEEDS,
+				scores: [0.25, 0.5, 0.75, 1].map(at).join(' / '),
+				tally: Object.entries(sums).map(([what, sum]) => what + ' ' + Math.round(sum / scores.length)).join(', '),
+				best: at(1),
+				top: at(0.75),
+			};
+		};
+		const runs: Record<string, ReturnType<typeof play>> = { 'no vow, moving at random': play([], 'random'), 'no vow': play([], 'greedy') };
+		for (const id of Object.keys(VOWS)) {
+			runs[id] = play([id], 'greedy');
+		}
+		expect(Object.fromEntries(Object.entries(runs).map(([name, { lasted, scores, tally }]) => [name, { lasted, scores, tally }])))
+			.toMatchSnapshot();
+		expect(runs['no vow, moving at random'].best).toBeLessThan(DAILY_HIGH);
+		expect(runs['no vow'].top).toBeGreaterThanOrEqual(DAILY_HIGH);
+	}, 120_000);
 });

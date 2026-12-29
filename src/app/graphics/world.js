@@ -3,20 +3,31 @@ import GameState from '../gamestate.js';
 import Resources from '../resources.js';
 import Settings from '../settings.js';
 import { SkyView } from '../../render/sky.ts';
+import { GroundView } from '../../render/ground.ts';
 import { VillageView } from '../../render/village.ts';
 import { ActorsView } from '../../render/actors.ts';
-import { element } from '../../ui/dom.ts';
+import { DarknessView } from '../../render/darkness.ts';
+import { element, settle } from '../../ui/dom.ts';
 
 // The world above the board, drawn on canvases: the sky behind everything else
 // (src/render/sky.ts), the village's buildings and stockpile in front of it (src/render/village.ts),
 // and the keeper, the monsters, the chests and what flies between them in front of
 // the buildings (src/render/actors.ts), and behind them the dragon or the Eclipse
-// while it is out (src/render/dragon.ts, src/render/eclipse.ts).
+// while it is out (src/render/dragon.ts, src/render/eclipse.ts). The sky, and the earth
+// the village stands on (src/render/ground.ts), are the land: it lies behind the board
+// too, and goes on to the edges of the window.
+
+// The keeper and the monsters are drawn at most this far past the world's sides and top
+var ACTORS_SIDE = 120;
+var ACTORS_TOP = 100;
 
 var _el = null;
+var land = null;
+var ground = null;
 var sky = null;
 var village = null;
 var actors = null;
+var darkness = null;
 
 function el() {
 	if(_el == null) {
@@ -25,6 +36,7 @@ function el() {
 		makeSky();
 		makeVillage();
 		makeActors();
+		makeDarkness();
 	}
 	return _el;
 }
@@ -35,20 +47,39 @@ function sizeOf(world) {
 	return { width: parseFloat(style.width), height: parseFloat(style.height) };
 }
 
+// The land is there from the title on, whatever game is played before it
+function makeLand() {
+	if(land != null && land.isConnected) {
+		return;
+	}
+	var day = element('canvas', 'ground dayGround'), night = element('canvas', 'ground nightGround');
+	land = element('div', 'panorama', day, night);
+	document.getElementById('gameContainer').prepend(land);
+	ground = new GroundView(day, night);
+}
+
 function makeSky() {
+	makeLand();
 	var canvas = element('canvas', 'skyCanvas');
-	_el.prepend(canvas);
 	if(sky != null) {
 		sky.stop();
 	}
+	land.querySelectorAll(':scope > .skyCanvas').forEach(function(old) {
+		old.remove();
+	});
+	land.prepend(canvas);
 	sky = new SkyView(canvas, sizeOf(_el));
-	// The sky follows the page: night and dusk fall on the body
+	// The sky follows the page: night and dusk fall on the body. Behind the title, it is
+	// always dusk.
 	var page = document.body.classList;
+	function isDusk() {
+		return page.contains('dusk') || page.contains('titleScreen');
+	}
 	sky.setNight(page.contains('night'), false);
-	sky.setDusk(page.contains('dusk'), false);
+	sky.setDusk(isDusk(), false);
 	sky.beforeDraw = function() {
 		sky.setNight(page.contains('night'));
-		sky.setDusk(page.contains('dusk'));
+		sky.setDusk(isDusk());
 	};
 	sky.start();
 }
@@ -94,7 +125,7 @@ function follow(next, bars) {
 
 function makeVillage() {
 	var canvas = element('canvas', 'villageCanvas');
-	_el.querySelector(':scope > .skyCanvas').after(canvas);
+	_el.prepend(canvas);
 	if(village != null) {
 		village.stop();
 	}
@@ -132,6 +163,25 @@ function makeActors() {
 	actors.start();
 }
 
+// The dark of night in front of the world, lit by the keeper's lantern and the
+// village's windows
+function makeDarkness() {
+	var canvas = element('canvas', 'darkCanvas');
+	_el.querySelector(':scope > .actorsCanvas').after(canvas);
+	if(darkness != null) {
+		darkness.stop();
+	}
+	darkness = new DarknessView(canvas, sizeOf(_el));
+	var page = document.body.classList;
+	darkness.setNight(page.contains('night'), false);
+	darkness.beforeDraw = function() {
+		darkness.setNight(page.contains('night'));
+		darkness.keeper = actors.keeperX();
+		darkness.windows = sky.lightsAt();
+	};
+	darkness.start();
+}
+
 export default {
 	// Options: plan, which asks what the keeper works towards next
 	init: function(opts) {
@@ -144,6 +194,31 @@ export default {
 	// The world's element
 	element: function() {
 		return el();
+	},
+
+	// Calls back once the land has come up from where the title had it, however long the
+	// page takes over it
+	onceLandRests: function(then) {
+		settle(land);
+		var moves = land.getAnimations ? land.getAnimations() : [];
+		Promise.all(moves.map(function(move) {
+			return move.finished;
+		})).then(then, then);
+	},
+
+	// Makes the canvases as sharp as the screen shows them, and the land as large as the
+	// window: margins says how far it goes on past the world, and earth how much of it
+	// lies under the world. A canvas that changes is blank until it is drawn again.
+	fit: function(ratio, margins, earth) {
+		el();
+		sky.fit(ratio, margins);
+		village.fit(ratio);
+		actors.fit(ratio, { side: Math.min(ACTORS_SIDE, margins.side), top: Math.min(ACTORS_TOP, margins.top) });
+		ground.fit(earth.width, earth.height);
+		darkness.fit(margins.side);
+		[sky, village, actors, darkness].forEach(function(view) {
+			view.draw();
+		});
 	},
 
 	sky: function() {
@@ -159,14 +234,5 @@ export default {
 	actors: function() {
 		el();
 		return actors;
-	},
-
-	// What lights the night in the world: where the keeper carries their lantern, and
-	// the village's lit windows; null before the world is made
-	lights: function() {
-		if(_el == null) {
-			return null;
-		}
-		return { keeper: actors.keeperX(), windows: sky.lightsAt() };
 	}
 };

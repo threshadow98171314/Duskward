@@ -128,7 +128,7 @@ function watchTheNight() {
 export default {
 	init: function() {
 		toasts = toasts || new AchievementToasts(function() {
-			return G().world();
+			return G().layer();
 		});
 		earned = readEarned(deviceStorage());
 		night = null;

@@ -43,8 +43,10 @@ export default {
 	init: function() {
 		G = Graphics;
 		// Pressing an item asks for it to be used; the engine knows whether it can be now
-		inventory = new Inventory(G.dock(), function(item) {
+		inventory = new Inventory(G.actions(), function(item) {
 			E.trigger('itemPressed', [item]);
+		}, function(item) {
+			return G.getText('ITEM_NAMES')[item] || '';
 		});
 
 		E.bind('pickupLoot', openChest);

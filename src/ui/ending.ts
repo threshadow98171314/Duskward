@@ -11,7 +11,7 @@ export interface EndTexts {
 	newGamePlus: string;
 }
 
-const TAP = ['click', 'touchstart'];
+const TAP = ['click'];
 
 export class EndScreen {
 	private panel: HTMLElement | null = null;

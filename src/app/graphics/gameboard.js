@@ -3,7 +3,7 @@ import GameBoard from '../gameboard.js';
 import Content from '../gamecontent.js';
 import Graphics from './graphics.js';
 import Settings from '../settings.js';
-import WorldGraphics from './world.js';
+import Hud from './hud.js';
 import { BoardView } from '../../render/board.ts';
 import { EffectsView } from '../../render/effects.ts';
 import { ResourceFlights } from '../../ui/flights.ts';
@@ -17,10 +17,6 @@ import { element } from '../../ui/dom.ts';
 
 var G = null;
 var _el = null;
-// On a phone held upright, what sits beside the board on a computer (the keeper's
-// status, the experience bar, magic, the lasting effects, the dusk skills and the
-// items) lines up below it instead, in the dock (see .portrait in the style sheet)
-var _dock = null;
 var view = null;
 var effects = null;
 var flights = null;
@@ -32,6 +28,7 @@ var LONG_CHAIN = 8;
 var tiles = [];
 var CELL = 60;
 var BOARD_PAD = 2;
+var BOARD_BORDER = 2;
 var FILL_DELAY = 100;
 // The board's classes as last read: each kind of tile's level, and the dragon fight
 var boardClasses = null;
@@ -60,19 +57,8 @@ function el() {
 		_el = createBoard(GameBoard.options.rows, GameBoard.options.columns);
 		_el.classList.add('hidden');
 		document.getElementById('gameContainer').appendChild(_el);
-		// Right after the board, which it comes and goes with
-		_dock = null;
-		if(document.body.classList.contains('portrait')) {
-			_dock = element('div', 'dock');
-			_el.after(_dock);
-		}
 	}
 	return _el;
-}
-
-function dock() {
-	el();
-	return _dock || _el;
 }
 
 function setTile(row, col, tile) {
@@ -85,19 +71,16 @@ function getTile(row, col) {
 }
 
 function clearBoard() {
-	document.querySelectorAll('.gameBoard, .dock').forEach(function(board) {
+	document.querySelectorAll('.gameBoard').forEach(function(board) {
 		board.remove();
 	});
 }
 
 function createBoard(rows, cols) {
 	var el = element('div', 'gameBoard litBorder');
-	if(GameBoard.options.mobile) {
-		document.body.classList.add('portrait');
-	}
 	// Tiles are bigger on phones
-	var portrait = document.body.classList.contains('portrait');
-	CELL = portrait ? 70 : 60;
+	var phone = !!GameBoard.options.mobile;
+	CELL = phone ? 70 : 60;
 	el.style.width = CELL * cols + 'px';
 	el.style.height = CELL * rows + 'px';
 	var canvas = element('canvas', 'boardCanvas');
@@ -107,12 +90,12 @@ function createBoard(rows, cols) {
 	if(view != null) {
 		view.stop();
 	}
-	view = new BoardView(canvas, { rows: rows, columns: cols, cell: CELL, pad: BOARD_PAD, scale: portrait ? 1.15 : 1 });
+	view = new BoardView(canvas, { rows: rows, columns: cols, cell: CELL, pad: BOARD_PAD, scale: phone ? 1.15 : 1 });
 	view.beforeDraw = followPage;
 	view.setNight(document.body.classList.contains('night'), false);
 	view.start();
 	makeEffects(el, cols, rows);
-	flights = new ResourceFlights(el, CELL);
+	flights = null;
 	// For debugging from the browser console
 	window.boardView = function() {
 		return view;
@@ -135,15 +118,6 @@ function makeEffects(board, cols, rows) {
 	});
 	effects.onShake = function(dx, dy) {
 		board.style.translate = dx || dy ? dx + 'px ' + dy + 'px' : '';
-	};
-	// Night falls on the body; the keeper's lantern and the village's windows light it
-	var page = document.body.classList;
-	effects.setNight(page.contains('night'), false);
-	effects.beforeDraw = function() {
-		effects.setNight(page.contains('night'));
-		var lights = WorldGraphics.lights();
-		effects.keeper = lights ? lights.keeper : null;
-		effects.windows = lights ? lights.windows : [];
 	};
 	effects.start();
 }
@@ -216,18 +190,36 @@ function drawFillBoard(tileString) {
 	return ms(mTime + 200);
 }
 
-// What a matched tile gathers flies off to where it goes: by day, to the stockpile
-// or the village; by night, to the keeper's sword or off one side of the world
-function drawMatchEffect(pos, type, isNight, side) {
-	if(type != null && GameBoard.shouldDrawResourceEffect(type)) {
-		var dest = type.effectDest[isNight ? 'night' : 'day'];
-		if(dest == 'side') {
-			dest = [ side == 'left' ? 0 : G.worldWidth(), -20];
-		} else if(dest == 'sword') {
-			dest = [-20, 28 * G.numHearts() + 14];
-		}
-		flights.send(pos.row, pos.col, type.className, dest);
+// Where what is gathered goes, as a point in the board's own pixels: off one side of
+// the world; to the stockpile, at the left of the village; or to a part of the
+// interface, which is wherever the window has room for it
+var STOCKPILE = [32, -20];
+function placeOnBoard(place, side) {
+	if(place == 'side') {
+		return [side == 'left' ? 0 : G.worldWidth(), -20];
 	}
+	var at = place == 'stores' ? null : Hud.placeOf(place) || Hud.placeOf('hearts');
+	var rect = _el.getBoundingClientRect();
+	var scale = rect.width / size().width;
+	return at && scale > 0 ? [(at.x - rect.left) / scale, (at.y - rect.top) / scale] : STOCKPILE;
+}
+
+// What a matched tile gathers flies off to where it goes: by day, to the stockpile,
+// the keeper or their magic; by night, to the shield, the sword or off one side.
+// The places are looked up once for a whole match.
+function drawMatchEffect(pos, type, isNight, side, places) {
+	if(type != null && GameBoard.shouldDrawResourceEffect(type)) {
+		var place = type.effectDest[isNight ? 'night' : 'day'];
+		places[place] = places[place] || placeOnBoard(place, side);
+		flights = flights || new ResourceFlights(Hud.flights(), CELL);
+		flights.send(pos.row, pos.col, type.className, places[place]);
+	}
+}
+
+// The board's size with its frame
+function size() {
+	var frame = 2 * (BOARD_PAD + BOARD_BORDER);
+	return { width: CELL * GameBoard.options.columns + frame, height: CELL * GameBoard.options.rows + frame };
 }
 
 // Matched tiles fade away, the tiles above them drop into their places, and new
@@ -237,10 +229,11 @@ function drawMatch(opts) {
 	var dropping = [];
 	// Fewer bits fly off the tiles of a chain played out fast
 	var bits = pace <= 0.5 ? 2 : 5;
+	var places = {};
 	(opts.removed || []).forEach(function(removed) {
 		var pos = removed.position;
 		removeTile(pos.row, pos.col);
-		drawMatchEffect(pos, removed.type, opts.isNight, opts.side);
+		drawMatchEffect(pos, removed.type, opts.isNight, opts.side, places);
 		if(removed.type) {
 			effects.tileBits(pos.row, pos.col, removed.type.className, bits);
 		}
@@ -328,8 +321,17 @@ export default {
 	// The board's element
 	el: el,
 
-	// Where the interface beside the board goes: the board, or the dock below it
-	dock: dock,
+	// The board's size with its frame, in the game's pixels
+	size: size,
+
+	// Makes the canvases as sharp as the screen shows them. The effects reach past the
+	// board, over the world and to the edges of the window: margins says how far.
+	fit: function(ratio, margins) {
+		view.fit(ratio);
+		effects.fit(ratio, margins);
+		view.draw();
+		effects.draw();
+	},
 
 	handleDrawRequest: function(requestString, options) {
 		switch(requestString.toLowerCase()) {

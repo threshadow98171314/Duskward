@@ -1,114 +1,3 @@
-html {
-	height: 100%;
-}
-
-body {
-	height: 100%;
-	border-top: 1px solid black;
-	margin: -1px 0 0 0;
-	padding: 0px;
-	background-color: white;
-	transition: background-color 1400ms linear;
-	-webkit-transition: background-color 1400ms linear;
-	-moz-transition: background-color 1400ms linear;
-	-ms-transition: background-color 1400ms linear;
-	-o-transition: background-color 1400ms linear;
-}
-
-body.night {
-	background-color: black;
-}
-
-body.paused:before {
-	display: block;
-	content: ' ';
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	background-color: rgba(0, 0, 0, 0.5);
-	z-index: 1000;
-}
-
-#pauseIcon {
-	z-index: 3;
-	width: 30px;
-	height: 30px;
-	position: absolute;
-	top: 10px;
-	right: 10px;
-	cursor: pointer;
-	opacity: 0.2;
-	transition: all 100ms linear;
-	-webkit-transition: all 100ms linear;
-	-moz-transition: all 100ms linear;
-	-ms-transition: all 100ms linear;
-	-o-transition: all 100ms linear;
-}
-
-#pauseIcon:hover {
-	opacity: 1;
-}
-
-#pauseIcon:before,
-#pauseIcon:after {
-	height: 80%;
-	width: 20%;
-	content: ' ';
-	display: block;
-	position: absolute;
-	top: 20%;
-	background: black;
-	transition: background 1400ms linear;
-	-webkit-transition: background 1400ms linear;
-	-moz-transition: background 1400ms linear;
-	-ms-transition: background 1400ms linear;
-	-o-transition: background 1400ms linear;
-}
-
-#pauseIcon:before {
-	left: 20%;
-}
-
-#pauseIcon:after {
-	right: 20%;
-}
-
-.paused #pauseIcon {
-	opacity: 1;
-	height: 100px;
-	width: 100px;
-	top: 50%;
-	right: 50%;
-	margin-top: -50px;
-	margin-right: -50px;
-	z-index: 2000;
-}
-
-.night #pauseIcon:before,
-.night #pauseIcon:after {
-	background: white;
-}
-
-.titleScreen #pauseIcon {
-	display: none;
-}
-
-#test {
-	position: absolute;
-	left: 10px;
-	top: 40px;
-	display:inline-block; 
-	padding:5px; 
-	height: 10px;
-	width: 10px;
-	margin:auto;
-	border:1px solid black;
-	background-color: red;
-	z-index: 101;
-}
-
 .hidden {
 	opacity: 0 !important;
 	cursor: default !important;
@@ -119,146 +8,9 @@ body.paused:before {
 	-o-transition: opacity 200ms linear !important;
 }
 
-#gameContainer {
-	position: absolute;
-	top: 0px;
-	left: 50%;
-	margin-left: -244px;
-	z-index: 1;
-}
-
-/** Loading Screen **/
-#loadingScreen {
-	z-index: 100;
-	position: absolute;
-	left: 50%;
-	margin-left: -300px;
-    width: 600px;
-    height: 300px;
-    background: url(../img/title.png) top left no-repeat;
-    transition: opacity 700ms linear;
-    -webkit-transition: opacity 700ms linear;
-    -moz-transition: opacity 700ms linear;
-    -ms-transition: opacity 700ms linear;
-    -o-transition: opacity 700ms linear;
-}
-
-#loadingScreen.hidden {
-	z-index: -1;
-}
-
-#loadingScreen .saveSpinner {
-	width: 80px;
-	height: 80px;
-	opacity: 1;
-	width: 80px;
-    bottom: 0px;
-    top: auto;
-    left: 50%;
-    margin-left: -40px;
-}
-
-.longload {
-	position: absolute;
-    bottom: -100px;
-    font-size: 1.5em;
-    line-height: 40px;
-    text-align: center;
-    width: 100%;
-}
-
-.longload a {
-	display: block;
-}
-
-@media screen and (min-height: 860px) {
-	#loadingScreen {
-		top:20%
-	}
-}
-
-@media screen and (max-height: 860px) {
-	#loadingScreen {
-		top: 5%;
-	}
-}
-
-@media screen and (max-width: 590px) {
-	.saveSlots {
-		transform: scale(1.5);
-		-webkit-transform: scale(1.5);
-		-moz-transform: scale(1.5);
-		-ms-transform: scale(1.5);
-		-o-transform: scale(1.5);
-		top: 175px;
-	}
-}
-
-.saveSlots {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-	position: relative;
-    top: 200px;
-    width: 236px;
-    margin: auto;
-}
-
-.saveSlot {
-	position: absolute;
-	cursor: pointer;
-	margin-bottom: 10px;
-    font-size: 1.5em;
-    width: 236px;
-    left: 50%;
-    margin-left: -118px;
-    height: 120px;
-    transition: margin 500ms linear, height 500ms linear, width 500ms linear;
-    -webkit-transition: margin 500ms linear, height 500ms linear, width 500ms linear;
-    -moz-transition: margin 500ms linear, height 500ms linear, width 500ms linear;
-    -ms-transition: margin 500ms linear, height 500ms linear, width 500ms linear;
-    -o-transition: margin 500ms linear, height 500ms linear, width 500ms linear;
-}
-
-.saveSlot:nth-child(1) {
-	top: 0px;
-}
-
-.saveSlot:nth-child(2) {
-	top: 130px;
-}
-
-.saveSlot:nth-child(3) {
-	top: 260px;
-}
-
-.saveSlot.empty + .saveSlot,
-.saveSlot.empty + .saveSlot + .saveSlot {
-	margin-top: -70px;
-}
-
-.saveSlot.empty + .saveSlot.empty + .saveSlot {
-	margin-top: -140px;
-}
-
-.saveSlot.empty {
-	text-align: center;
-	height: 50px;
-}
-
 .saveSlot .heart,
 .saveSlot .bigheart {
 	display: inline-block;
-}
-
-.saveSlot:hover .slotSide {
-	box-shadow: 0 0 5px 2px #CCC;
-}
-
-.saveSlot .day {
-	position: absolute;
-	bottom: 10px;
-	left: 10px;
 }
 
 .saveSlot .star {
@@ -266,29 +18,6 @@ body.paused:before {
 	display: inline-block;
 	top: 0px;
 	margin-right: 5px;
-}
-
-.saveSlot .infoSide,
-.saveSlot .slotSide {
-	background: white;
-	border: 2px solid #000;
-	border-radius: 4px;
-	position: absolute;
-	padding: 10px;
-	top: 0;
-	left: 0;
-	bottom: 0;
-	right: 0;
-	backface-visibility: hidden;
-	-webkit-backface-visibility: hidden;
-	-moz-backface-visibility: hidden;
-	-ms-backface-visibility: hidden;
-	-o-backface-visibility: hidden;
-	transition: transform 500ms linear;
-	-webkit-transition: -webkit-transform 500ms linear;
-	-moz-transition: -moz-transform 500ms linear;
-	-ms-transition: -ms-transform 500ms linear;
-	-o-transition: -o-transform 500ms linear;
 }
 
 .saveSlot .infoSide {
@@ -309,24 +38,6 @@ body.paused:before {
 	box-shadow: none !important;
 }
 
-.saveSlot.bigView {
-	z-index: 2;
-}
-
-.saveSlot.flipped.bigView {
-	height: 300px;
-	width: 400px;
-	margin-left: -200px;
-}
-
-.saveSlot.flipped.bigView:nth-child(2) {
-	margin-top: -125px !important;
-}
-
-.saveSlot.flipped.bigView:nth-child(3) {
-	margin-top: -255px !important;
-}
-
 .saveSlot.flipped .infoSide {
 	transform: rotateX(0deg);
 	-webkit-transform: rotateX(0deg);
@@ -343,23 +54,8 @@ body.paused:before {
 	-o-transform: rotateX(180deg);
 }
 
-.saveSlot textarea {
-	border: 1px solid #ccc;
-	box-sizing: border-box;
-	height: 75%;
-	width: 100%;
-	padding: 5px;
-	resize: none;
-}
-
 .confirmText {
 	margin-top: 20px;
-}
-
-.confirmDelete .infoSide {
-	background-color: #BC4D4D;
-	text-align: center;
-	font-size: 1.3em;
 }
 
 .buttons {
@@ -373,120 +69,19 @@ body.paused:before {
 }
 
 .buttons li {
+	position: relative;
 	width: 28px;
 	height: 28px;
 	display: inline-block;
-	margin-left: 5px;
+	margin-left: 12px;
 	cursor: pointer;
 }
 
-/** Menu Bar **/
-
-.menuBar {
-	z-index: 0;
-	height: 550px;
-	padding-top: 50px;
-	width: 100%;
-	position: fixed;
-	bottom: 0px;
-	border-top: 2px solid;
-	background-color: white;
-	box-sizing: border-box;
-	transition: background-color 1400ms linear, border-color 1400ms linear, opacity 200ms linear, transform 200ms linear !important;
-	-webkit-transition: background-color 1400ms linear, border-color 1400ms linear, opacity 200ms linear, -webkit-transform 200ms linear !important;
-	-moz-transition: background-color 1400ms linear, border-color 1400ms linear, opacity 200ms linear, -moz-transform 200ms linear !important;
-	-ms-transition: background-color 1400ms linear, border-color 1400ms linear, opacity 200ms linear, -ms-transform 200ms linear !important;
-	-o-transition: background-color 1400ms linear, border-color 1400ms linear, opacity 200ms linear, -o-transform 200ms linear !important;
-	transform: translateY(500px);
-	-webkit-transform: translateY(500px);
-	-moz-transform: translateY(500px);
-	-ms-transform: translateY(500px);
-	-o-transform: translateY(500px);
-}
-
-.night .menuBar {
-	background-color: black;
-}
-
-.bigExplosion .menuBar {
-	z-index: 101;
-	background-color: white;
-	border-color: black;
-}
-
-@media screen and (max-height: 780px) {
-	.portrait .menuBar, .portrait.night .menuBar {
-		border-top: 0px;
-	}
-	
-	.portrait.night .menuBtn, .menuBtn {
-		border: 2px solid;
-	}
-
-	.menuBar, .night .menuBar {
-		border-top: 0px;
-	}
-	
-	.night .menuBtn, .menuBtn {
-		border: 2px solid;
-	}
-}
-
-.menuBtn {
-	height: 40px;
-	width: 40px;
-	background-repeat: no-repeat;
-	border-radius: 4px;
+/* A finger finds more than the picture */
+.buttons li::before {
+	content: "";
 	position: absolute;
-	right: 3px;
-	top: 3px;
-	cursor: pointer;
-	transition: border-color 1400ms linear !important;
-	-webkit-transition: border-color 1400ms linear !important;
-	-moz-transition: border-color 1400ms linear !important;
-	-ms-transition: border-color 1400ms linear !important;
-	-o-transition: border-color 1400ms linear !important;
-}
-
-.menuBtn .nightSprite {
-	height: 40px;
-	width: 40px;
-	background-repeat: no-repeat;
-}
-
-.menuBar.open {
-	z-index: 102;
-	border-top: 2px solid;
-	transform: translateY(0px);
-	-webkit-transform: translateY(0px);
-	-moz-transform: translateY(0px);
-	-ms-transform: translateY(0px);
-	-o-transform: translateY(0px);
-	background-color: white;
-	box-shadow: 0 5px 5px 5px #666;
-}
-
-@media screen and (max-height: 552px) {
-	.menuBar.open {
-		height: 100%;
-		margin-top: -2px;
-	}
-}
-
-.menuBar.closing {
-	z-index: 300;
-}
-
-.open .menuBtn {
-	border: 0px;
-}
-
-.night .menuBar.open {
-	background-color: black;
-}
-
-.bigExplosion .menuBar.open {
-	background-color: white;
+	inset: -8px -6px;
 }
 
 /** Day/Night Stuff **/
@@ -553,22 +148,6 @@ body.paused:before {
 
 .bigExplosion .litBorder {
 	border-color: black;
-}
-
-/** Save Spinner **/
-
-.saveSpinner {
-	width: 40px;
-	height: 40px;
-	position: absolute;
-	left: 9px;
-	top: 4px;
-	opacity: 0;
-	transition: opacity 200ms linear;
-	-webkit-transition: opacity 200ms linear;
-	-moz-transition: opacity 200ms linear;
-	-ms-transition: opacity 200ms linear;
-	-o-transition: opacity 200ms linear;
 }
 
 .saveSpinner.active {
@@ -699,19 +278,12 @@ body.paused:before {
 }
 
 /** Game Board **/
-/* From the top: the place for the story's boxes (120px, see .journal), the world
-   (160px, see .world), then the board */
+
 .gameBoard {
-	position: relative;
-	margin: 282px auto 0px;
 	border: 2px solid;
 	padding: 2px;
 	opacity: 1;
 	transition: border-color 1400ms linear, background-color 1400ms linear, opacity 1s linear, transform 600ms cubic-bezier(.06,.48,.53,1.53);
-	-webkit-transition: border-color 1400ms linear, background-color 1400ms linear, opacity 1s linear, -webkit-transform 600ms cubic-bezier(.06,.48,.53,1.53);
-	-moz-transition: border-color 1400ms linear, background-color 1400ms linear, opacity 1s linear, -moz-transform 600ms cubic-bezier(.06,.48,.53,1.53);
-	-ms-transition: border-color 1400ms linear, background-color 1400ms linear, opacity 1s linear, -ms-transform 600ms cubic-bezier(.06,.48,.53,1.53);
-	-o-transition: border-color 1400ms linear, background-color 1400ms linear, opacity 1s linear, -o-transform 600ms cubic-bezier(.06,.48,.53,1.53);
 }
 
 .gameBoard.tilted {
@@ -753,35 +325,15 @@ body.paused:before {
 .night .tileContainer {
 	background-color: black;
 }
-.selected:after {
-	display: block;
-	position: absolute;
-	content: ' ';
-	background: url(../img/select-border.png);
-	top: 0;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	background-size: 100%;
-}
-
 /** World **/
 
 .world {
 	position: absolute;
 	z-index: 2;
+	left: 0;
 	top: -162px;
 	width: 100%;
 	height: 160px;
-	overflow: hidden;
-}
-
-/* The sky, behind everything in the world (src/render/sky.ts) */
-.skyCanvas {
-	position: absolute;
-	z-index: -1;
-	left: 0;
-	top: 0;
 }
 
 /* The village's buildings, in front of the sky (src/render/village.ts) */
@@ -811,6 +363,15 @@ body.paused:before {
 	pointer-events: none;
 }
 
+/* The dark of night (src/render/darkness.ts), drawn coarse and smoothed out */
+.darkCanvas {
+	position: absolute;
+	z-index: 10;
+	left: 0;
+	top: 0;
+	pointer-events: none;
+}
+
 .star {
 	position: absolute;
 	background-repeat: no-repeat;
@@ -830,15 +391,6 @@ body.paused:before {
 }
 
 /** Status **/
-
-.statusContainer {
-	position: absolute;
-	z-index: 10;
-	top: 0px;
-	left: -35px;
-	width: 35px;
-	height: 100%;
-}
 
 .heart.empty,
 .bigheart.empty {
@@ -878,19 +430,6 @@ body.paused:before {
 	-o-transition: width 300ms linear;
 }
 
-.shield {
-	position: absolute;
-	top: -35px;
-	width: 30px;
-	height: 30px;
-	background-repeat: no-repeat;
-	transition: opacity 300ms linear;
-	-webkit-transition: opacity 300ms linear;
-	-ms-transition: opacity 300ms linear;
-	-moz-transition: opacity 300ms linear;
-	-o-transition: opacity 300ms linear;
-}
-
 .shield > div {
 	height: 100%;
 	background-repeat: no-repeat;
@@ -899,17 +438,6 @@ body.paused:before {
 	-ms-transition: width 300ms linear;
 	-moz-transition: width 300ms linear;
 	-o-transition: width 300ms linear;
-}
-
-.sword {
-	width: 30px;
-	height: 30px;
-	background-repeat: no-repeat;
-	transition: opacity 300ms linear;
-	-webkit-transition: opacity 300ms linear;
-	-ms-transition: opacity 300ms linear;
-	-moz-transition: opacity 300ms linear;
-	-o-transition: opacity 300ms linear;
 }
 
 .sword > div {
@@ -922,172 +450,7 @@ body.paused:before {
 	-o-transition: width 300ms linear;
 }
 
-.xpBar {
-	height: 300px;
-	width: 16px;
-	position: absolute;
-	top: -2px;
-	right: 0px;
-	border-top: 1px solid;
-	border-bottom: 1px solid;
-}
-
-.night .xpBar {
-	transform: translateX(16px);
-	-webkit-transform: translateX(16px);
-	-moz-transform: translateX(16px);
-	-ms-transform: translateX(16px);
-	-o-transform: translateX(16px);
-}
-
-.xpBar .fill {
-	position: absolute;
-	z-index: -1;
-	width: 100%;
-	height: 0%;
-	background-color: #DBAA67;
-	bottom: 0px;
-	transition: all 300ms linear;
-	-webkit-transition: all 300ms linear;
-	-moz-transition: all 300ms linear;
-	-ms-transition: all 300ms linear;
-	-o-transition: all 300ms linear;
-}
-
-.xpBar .nightSprite,
-.xpBar .mask {
-	width: 100%;
-	height: 100%;
-	position: absolute;
-	top: 0px;
-	left: 0px;
-	background: url(../img/expbar.png) repeat-y;
-}
-
-.xpBar .nightSprite {
-	background-position: -16px 0;
-}
-
-/** Loot **/
-.inventory {
-	background-color: #FFFFFF;
-    border-style: solid;
-    border-width: 0 2px 2px;
-    bottom: -2px;
-    height: 50px;
-    position: absolute;
-    right: -2px;
-    z-index: 0;
-    padding-right: 2px;
-}
-
-.night .inventory {
-	background-color: #000;
-	bottom: -52px;
-}
-
-.inventory.hidden {
-	opacity: 1 !important;
-	bottom: -2px;
-}
-
-.button {
-	position: relative;
-	width: 40px;
-	height: 40px;
-	cursor: pointer;
-	border-width: 2px;
-	border-style: solid;
-	border-radius: 22px;
-	float: right;
-	margin: 0 8px;
-	transition: opacity 200ms linear, border-color 1400ms linear, background-color 1400ms linear;
-	-webkit-transition: opacity 200ms linear, border-color 1400ms linear, background-color 1400ms linear;
-	-moz-transition: opacity 200ms linear, border-color 1400ms linear, background-color 1400ms linear;
-	-ms-transition: opacity 200ms linear, border-color 1400ms linear, background-color 1400ms linear;
-	-o-transition: opacity 200ms linear, border-color 1400ms linear, background-color 1400ms linear;
-}
-
-.inventory .button {
-	opacity: 0;
-}
-
-.night .inventory .button {
-	opacity: 1;
-}
-
-.inventory .button > div {
-	position: absolute;
-	width: 8px;
-	height: 8px;
-	border: 2px solid white;
-	border-radius: 6px;
-	background-color: black;
-	transition: background-color 200ms linear;
-	-webkit-transition: background-color 200ms linear;
-	-moz-transition: background-color 200ms linear;
-	-ms-transition: background-color 200ms linear;
-	-o-transition: background-color 200ms linear;
-}
-
-.inventory .button div:nth-child(2) {
-	bottom: 0px;
-	left: 0px;	
-}
-
-.inventory .button.charge_1 div:nth-child(2),
-.inventory .button.charge_2 div:nth-child(2),
-.inventory .button.charge_3 div:nth-child(2) {
-	background-color: white;
-}
-
-.inventory .button div:nth-child(3),
-.inventory .button.large div:nth-child(2) {
-	bottom: -5px;
-	left: 14px;
-}
-
-.inventory .button.charge_2 div:nth-child(3),
-.inventory .button.charge_3 div:nth-child(3) {
-	background-color: white;
-}
-
-.inventory .button div:nth-child(4) {
-	bottom: 0px;
-	right: 0px;
-}
-
-.inventory .button.charge_3 div:nth-child(4) {
-	background-color: white;
-}
-
-.inventory .button div:nth-child(1) {
-	position: absolute;
-	width: 28px;
-	height: 28px;
-}
-
-.inventory .button div:nth-child(1) {
-	border: none;
-	bottom: 7px;
-	left: 6px;
-}
-
 /** Magic **/
-
-.magic {
-	position: absolute;
-	z-index: 1;
-	left: 0px;
-	top: 100%;
-	width: 242px;
-	height: 44px;
-	transition: opacity 200ms linear;
-	-webkit-transition: opacity 200ms linear;
-	-moz-transition: opacity 200ms linear;
-	-ms-transition: opacity 200ms linear;
-	-o-transition: opacity 200ms linear;
-}
 
 .magic .button {
 	position: absolute;
@@ -1113,10 +476,6 @@ body.paused:before {
 	-moz-transition: opacity 200ms linear;
 	-ms-transition: opacity 200ms linear;
 	-o-transition: opacity 200ms linear;
-}
-
-.magic .button.open:after {
-	opacity: 0;
 }
 
 @keyframes popicon {
@@ -1221,10 +580,6 @@ body.paused:before {
 	-o-transition: all 200ms linear;
 }
 
-.magic .button.open > .inner {
-	border-radius: 62px;
-}
-
 .magic .button > .inner > div {
 	width: 100%;
 	height: 0px;
@@ -1235,81 +590,9 @@ body.paused:before {
 	-o-transition: all 200ms linear;
 }
 
-.magic .button.open {
-	height: 120px;
-	width: 120px;
-	border-radius: 62px;
-}
-
-.spells {
-	position: absolute;
-	height: 100%;
-	width: 100%;
-	opacity: 0;
-	transition: opacity 200ms linear;
-	-webkit-transition: opacity 200ms linear;
-	-moz-transition: opacity 200ms linear;
-	-ms-transition: opacity 200ms linear;
-	-o-transition: opacity 200ms linear;
-}
-
-.open .spells {
-	opacity: 1;
-}
-
-.spells > div {
-	z-index: 100;
-	position: absolute;
-	border-width: 2px;
-	border-style: solid;
-	border-radius: 22px;
-	width: 40px;
-	height: 40px; 
-	margin-top: -22px;
-	margin-left: -22px;
-	background-color: white;
-}
-
-.night .spells > div {
-	background-color: black;
-}
-
-.spells > div:nth-child(1) {
-	left: 15%;
-	top: 15%;
-}
-
-.spells > div:nth-child(2) {
-	left: 50%;
-	top: 0px;
-}
-
-.spells > div:nth-child(3) {
-	left: 85%;
-	top: 15%;
-}
-
-.spells > div:nth-child(4) {
-	left: 100%;
-	top: 50%;
-}
-
-.spell,
+.spellIcon,
 .states > div {
 	background-repeat: no-repeat;
-}
-
-.states {
-	position: absolute;
-	right: -32px;
-	bottom: 0px;
-	width: 30px;
-	height: 180px;
-}
-
-.states > div {
-	width: 40px;
-	height: 40px;	
 }
 
 .states > div.expiring {
@@ -1342,104 +625,6 @@ body.paused:before {
 	height: 180px;
 	border-radius: 90px;
 	opacity: 0;
-}
-
-/** Volume sliders **/
-.volumeControls {
-	position: relative;
-	width: 80%;
-	top: 10px;
-	left: 10%;
-	margin-left: -7px;
-}
-.volumeSlider {
-	position: relative;
-	left: 0px;
-	right: 0px;
-	height: 64px;
-	padding-left: 42px;
-	background-repeat: no-repeat;
-	margin-bottom: 20px;
-}
-
-.volumeSlider .nightSprite {
-	width: 35px;
-	height: 100%;
-	position: absolute;
-	top: 0px;
-	left: 0px;
-	background-repeat: no-repeat;
-}
-
-.sliderTrack {
-	position: relative;
-	float: left;
-	top: 50%;
-	width: 100%;
-	margin-top: -1px;
-	border-top: 1px solid;
-	border-bottom: 1px solid;
-}
-
-.sliderHandle {
-	position: absolute;
-	top: 0px;
-	height: 60px;
-	width: 40px;
-	border: 2px solid;
-	border-color: black;
-	border-radius: 4px;
-	background-color: white;
-	cursor: pointer;
-	margin-left: -30px;
-	transition: border-color 1400ms linear, background-color 1400ms linear;
-	-webkit-transition: border-color 1400ms linear, background-color 1400ms linear;
-	-moz-transition: border-color 1400ms linear, background-color 1400ms linear;
-	-ms-transition: border-color 1400ms linear, background-color 1400ms linear;
-	-o-transition: border-color 1400ms linear, background-color 1400ms linear;
-}
-
-.night .sliderHandle {
-	background-color: #000;
-	border-color: white;
-}
-
-/** Submenus **/
-.submenu {
-	padding: 0;
-	margin: 0;
-	list-style: none;
-	text-align: center;
-	position: relative;
-}
-
-.submenu:before {
-	color: #000;
-	display: block;
-	font-size: 1.5em;
-	margin: 10px 0;
-	transition: color 1400ms linear;
-	-webkit-transition: color 1400ms linear;
-	-moz-transition: color 1400ms linear;
-	-ms-transition: color 1400ms linear;
-	-o-transition: color 1400ms linear;
-}
-
-.night .submenu:before {
-	color: #FFF;
-}
-
-.submenu[data-heading]:before {
-	content: "- " attr(data-heading) " -";
-}
-
-.submenu li {
-	display: inline-block;
-	margin: 0 2px;
-	border-width: 2px;
-	border-style: solid;
-	border-radius: 4px;
-	position: relative;
 }
 
 .bossHealth {
@@ -1503,105 +688,6 @@ body.bigExplosion:after {
 body.bigExplosion.fadeOut:after {
 	z-index: 100;
 	opacity: 0;
-}
-
-/** END DRAGON **/
-
-/** ENDGAME SCREEN **/
-
-#endGame {
-	width: 350px;
-	height: 550px;
-	border: 2px solid black;
-	transition: transform 300ms ease-in;
-	-webkit-transition: -webkit-transform 300ms ease-in;
-	-moz-transition: -moz-transform 300ms ease-in;
-	-ms-transition: -ms-transform 300ms ease-in;
-	-o-transition: -o-transform 300ms ease-in;
-	transform: translate(-175px, 0px);
-	-webkit-transform: translate(-175px, 0px);
-	-moz-transform: translate(-175px, 0px);
-	-ms-transform: translate(-175px, 0px);
-	-o-transform: translate(-175px, 0px);
-	position: absolute;
-	top: -554px;
-	left: 50%;
-	z-index: 101;
-	padding: 10px 0;
-	font-family: Futura, Futura-Medium, "Futura Medium", "Century Gothic", CenturyGothic, "Apple Gothic", AppleGothic, "URW Gothic L", "Avant Garde", sans-serif;
-	box-shadow: 0 0 5px 2px #CCC;
-	box-sizing: border-box;
-	background: white;
-}
-
-#endGame.down {
-	transform: translate(-175px, 677px);
-	-webkit-transform: translate(-175px, 677px);
-	-moz-transform: translate(-175px, 677px);
-	-ms-transform: translate(-175px, 677px);
-	-o-transform: translate(-175px, 677px);
-}
-
-@media screen and (max-height: 730px) {
-	#endGame.down {
-		transform: translate(-175px, 560px);
-		-webkit-transform: translate(-175px, 560px);
-		-moz-transform: translate(-175px, 560px);
-		-ms-transform: translate(-175px, 560px);
-		-o-transform: translate(-175px, 560px);
-	}
-}
-
-#endGame h2 {
-	text-align: center;
-	font-size: 2em;
-	font-weight: bold;
-	margin: 10px 0;
-}
-
-#endGame ul.menu {
-	position: absolute;
-	width: 100%;
-	bottom: 0px;
-	padding: 0;
-	margin: 0;
-}
-
-#endGame ul.menu li {
-	list-style: none;
-	font-size: 1.5em;
-	text-align: center;
-	border-top: 2px solid black;
-	cursor: pointer;
-	line-height: 60px;
-}
-
-#endGame ul.menu li:hover {
-	box-shadow: inset 0 0 5px 2px #CCC;
-}
-
-#endGame ul.counts {
-	list-style: none;
-	margin: 0 20px;
-	padding: 0;
-}
-
-#endGame ul.counts li {
-	line-height: 25px;
-}
-
-#endGame ul.counts li:after {
-	clear: both;
-	content: '';
-	display: block;
-}
-
-#endGame ul.counts li span {
-	float: right;
-}
-
-#endGame ul.counts li span:first-child {
-	float: left;
 }
 
 /** Resource effects **/
@@ -1717,7 +803,7 @@ body.bigExplosion.fadeOut:after {
 }
 
 .hyperspace .boardCanvas,
-.hyperspace .statusContainer,
+.hyperspace .dock,
 .hyperspace #loadingScreen {
 	animation: hyperspaceTile 800ms linear infinite;
 	-webkit-animation: hyperspaceTile 800ms linear infinite;
@@ -1791,59 +877,8 @@ body.bigExplosion.fadeOut:after {
 
 body.hyperspace,
 .hyperspace .world,
-.hyperspace .tileContainer,
-.hyperspace .menuBar {
+.hyperspace .tileContainer {
 	transition: none;
-	-webkit-transition: none;
-	-moz-transition: none;
-	-ms-transition: none;
-	-o-transition: none;
 	animation: hyperspace 600ms linear infinite;
 	-webkit-animation: hyperspace 600ms linear infinite;
-	-moz-animation: hyperspace 600ms linear infinite;
-	-ms-animation: hyperspace 600ms linear infinite;
-	-o-animation: hyperspace 600ms linear infinite;
-}
-
-/** Bomb **/
-
-/* Diffuculty switch */
-.difficultySwitch {
-	display: inline-block;
-	width: 80px;
-	height: 40px;
-	padding: 5px;
-	border: 2px solid;
-	position: relative;
-	cursor: pointer;
-}
-
-.difficultySwitch:before {
-	border: 2px solid;
-	width: 36px;
-	height: 36px;
-	position: absolute;
-	right: 5px;
-	display: block;
-	content: '';
-	border-radius: 4px;
-	background-color: #BC4D4D;
-	transition: transform 100ms linear, background-color 100ms linear, border-color 1400ms linear;
-	-webkit-transition: -webkit-transform 100ms linear, background-color 100ms linear, border-color 1400ms linear;
-	-moz-transition: -moz-transform 100ms linear, background-color 100ms linear, border-color 1400ms linear;
-	-ms-transition: -ms-transform 100ms linear, background-color 100ms linear, border-color 1400ms linear;
-	-o-transition: -o-transform 100ms linear, background-color 100ms linear, border-color 1400ms linear;
-}
-
-.night .difficultySwitch:before {
-	border-color: white;
-}
-
-.casual .difficultySwitch:before {
-	transform: translateX(-100%);
-	-webkit-transform: translateX(-100%);
-	-moz-transform: translateX(-100%);
-	-ms-transform: translateX(-100%);
-	-o-transform: translateX(-100%);
-	background-color: #76A864;
 }

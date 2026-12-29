@@ -15,19 +15,16 @@ describe('the interface icons', () => {
 		expect(iconPosition({ sprite: 'buttons', frame: 'cancel' })).toBe('-28px -60px');
 		expect(iconPosition({ sprite: 'shield', frame: 2, row: 1 })).toBe('-60px -30px');
 		expect(iconPosition({ sprite: 'items', frame: 'dawnHeart' })).toBe('-168px -335px');
-		expect(iconPosition({ sprite: 'menu' })).toBe('0px -362px');
+		expect(iconPosition({ sprite: 'medal' })).toBe('0px -699px');
 		expect(() => iconPosition({ sprite: 'spells', frame: 'fireball' })).toThrow('No frame');
 		expect(() => iconPosition({ sprite: 'hearts', row: 2 })).toThrow('No frame');
 	});
 
 	it('take the sheet from the sprite list, and move on it for each variant', () => {
 		const rules = styles();
-		expect(rules.get('.menuBtn')).toBe('background-image: url(img/icons.png); background-position: 0px -362px;');
-		expect(rules.get('.menuBtn .nightSprite')).toBe('background-image: url(img/icons.png); background-position: 0px -402px;');
 		expect(rules.get('.buttons li')).toBe('background-image: url(img/icons.png);');
 		expect(rules.get('.delete')).toBe('background-position: -112px -60px;');
 		expect(rules.get('.night .frozen')).toBe('background-position: -160px -834px;');
-		expect(rules.get('.effectsVolume.volumeSlider .nightSprite')).toBe('background-position: 0px -634px;');
 	});
 
 	it('follow the shield and the sword through every level of wood and stone', () => {

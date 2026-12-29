@@ -43,7 +43,7 @@ export interface StoryOptions {
 
 const FADE_MS = 500;
 const SHOWN_MS = 6000;
-const TAP = ['click', 'touchstart'];
+const TAP = ['click'];
 
 export class StoryBoxes {
 	private readonly queue: ((done: () => void) => void)[] = [];

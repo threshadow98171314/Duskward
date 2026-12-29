@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EndScreen } from '../src/ui/ending.ts';
-import { difficultyMenu, languageMenu, MenuBar, recordsMenu, settingsMenu, VolumeSliders } from '../src/ui/menu.ts';
-import { bestiaryList, journalList, openRecord, placeRecord, recordPlace } from '../src/ui/records.ts';
+import { difficultyMenu, homeMenu, languageMenu, MenuPanel, recordsMenu, screenMenu, settingsMenu, VolumeSliders } from '../src/ui/menu.ts';
+import { bestiaryList, journalList, openRecord } from '../src/ui/records.ts';
 import { TitleScreen } from '../src/ui/title.ts';
 
 const TEXTS = {
@@ -69,10 +69,10 @@ describe('the title screen', () => {
 		expect(screen.isConnected).toBe(false);
 	});
 
-	it('starts the game only once for a tap on a phone, which is a touch and then a click', () => {
+	it('starts the game only once, and on the click: a finger coming down may yet scroll', () => {
 		const { done, slots } = title();
-		// The touch is kept from the page, so that no click follows it
-		expect(press(slots()[1], 'touchstart')).toBe(false);
+		press(slots()[1], 'touchstart');
+		expect(done).toEqual([]);
 		press(slots()[1]);
 		press(slots()[2]);
 		expect(done).toEqual(['choose 1']);
@@ -87,7 +87,7 @@ describe('the title screen', () => {
 		expect(code.value).toBe('CODE0');
 		expect(code.readOnly).toBe(true);
 		// Pressing the back starts nothing
-		press(saved.querySelector('.labelText') as Element, 'touchstart');
+		press(saved.querySelector('.labelText') as Element);
 		expect(done).toEqual([]);
 		press(saved.querySelector('.infoSide .confirm') as Element);
 		expect(saved.className).toBe('saveSlot bigView');
@@ -141,23 +141,37 @@ describe('the end screen', () => {
 });
 
 describe('the menu', () => {
-	it('opens and closes with its button', () => {
-		document.body.innerHTML = '<div class="menuBar"><div class="menuBtn"></div></div>';
-		const bar = document.querySelector('.menuBar') as HTMLElement;
-		new MenuBar(bar);
-		press(bar.querySelector('.menuBtn') as Element);
-		expect(bar.className).toBe('menuBar open closing');
-		vi.advanceTimersByTime(200);
-		expect(bar.className).toBe('menuBar open');
+	it('opens over the game, and closes with its button or a press beside it', () => {
+		const told: string[] = [];
+		const menu = new MenuPanel(document.body, 'Menu', 'Close', () => told.push('open'), () => told.push('close'));
+		const panel = document.querySelector('.menuPanel') as HTMLElement, shade = document.querySelector('.menuShade') as HTMLElement;
+		expect(panel.querySelector('.menuTitle')?.textContent).toBe('Menu');
+		menu.add(document.createElement('hr'));
+		expect(panel.querySelector('.menuParts > hr')).not.toBeNull();
+		menu.toggle();
+		expect([menu.isOpen(), panel.className, shade.className]).toEqual([true, 'menuPanel open', 'menuShade open']);
+		press(panel.querySelector('.menuClose') as Element);
+		expect(menu.isOpen()).toBe(false);
+		menu.toggle();
+		expect(press(shade)).toBe(false);
+		// Shut already, it has nothing more to say
+		menu.close();
+		expect(told).toEqual(['open', 'close', 'open', 'close']);
 	});
 
-	it('flips the difficulty, and picks a language', () => {
-		let casual = false;
-		const difficulty = difficultyMenu('Difficulty', false, () => (casual = !casual));
+	it('picks the difficulty, and a language', () => {
+		const picked: boolean[] = [];
+		const difficulty = difficultyMenu('Difficulty', { usual: 'Normal', casual: 'Casual', note: 'Weaker monsters' }, false,
+			(casual) => picked.push(casual));
 		document.body.append(difficulty);
 		expect(difficulty.dataset.heading).toBe('Difficulty');
-		press(difficulty.querySelector('.difficultySwitch') as Element);
-		expect(difficulty.className).toBe('difficulty submenu casual');
+		expect(difficulty.querySelector('.menuNote')?.textContent).toBe('Weaker monsters');
+		const [usual, casual] = [...difficulty.querySelectorAll('li')];
+		press(usual);
+		press(casual);
+		press(casual);
+		expect(picked).toEqual([true]);
+		expect([usual, casual].map((choice) => choice.className)).toEqual(['litBorder', 'litBorder selected']);
 		const chosen: string[] = [];
 		const languages = languageMenu('Language', [{ code: 'zh-TW', name: '繁體中文' }, { code: 'en', name: 'English' }], 'zh-TW',
 			(code) => chosen.push(code));
@@ -171,8 +185,34 @@ describe('the menu', () => {
 		const opened: string[] = [];
 		const records = recordsMenu('Records', [{ label: 'Journal', open: () => opened.push('journal') }]);
 		document.body.append(records);
-		press(records.children[0], 'touchstart');
+		press(records.children[0]);
 		expect(opened).toEqual(['journal']);
+	});
+
+	it('goes to the whole screen and back, its button saying which', () => {
+		let pressed = 0;
+		const screen = screenMenu('Whole screen', () => pressed++);
+		document.body.append(screen.element);
+		press(screen.element.children[0]);
+		screen.set('Back to the window');
+		expect([pressed, screen.element.textContent]).toEqual([1, 'Back to the window']);
+	});
+
+	it('goes back to the title only once that is confirmed', () => {
+		let left = 0;
+		const home = homeMenu({ label: 'To the title', ask: () => 'Unsaved!', yes: 'Leave', no: 'Stay' }, () => left++);
+		document.body.append(home.element);
+		press(home.element.children[0]);
+		expect([...home.element.children].map((part) => part.textContent)).toEqual(['Unsaved!', 'Leave', 'Stay']);
+		press(home.element.children[2]);
+		expect(home.element.textContent).toBe('To the title');
+		press(home.element.children[0]);
+		// The menu closed on the question takes it back
+		home.reset();
+		expect(home.element.textContent).toBe('To the title');
+		press(home.element.children[0]);
+		press(home.element.children[1]);
+		expect(left).toBe(1);
 	});
 
 	it('opens the settings, from beside the languages', () => {
@@ -185,26 +225,24 @@ describe('the menu', () => {
 		expect(opened).toBe(1);
 	});
 
-	it('sets a volume where a slider is let go', () => {
+	it('sets a volume as its slider moves, and says how loud it is', () => {
 		const changed: string[] = [];
-		const sliders = new VolumeSliders((volume, level) => changed.push(volume + ' ' + level));
+		const sliders = new VolumeSliders('Volume', { music: 'Music', effects: 'Sounds' },
+			(volume, level) => changed.push(volume + ' ' + level));
 		document.body.append(sliders.element);
-		const handle = sliders.element.querySelector('.effectsVolume .sliderHandle') as HTMLElement;
-		const track = sliders.element.querySelector('.effectsVolume .sliderTrack') as HTMLElement;
-		Object.defineProperty(track, 'offsetWidth', { value: 200 });
-		track.getBoundingClientRect = () => ({ left: 50, width: 200 }) as DOMRect;
+		expect(sliders.element.dataset.heading).toBe('Volume');
+		sliders.set('music', 1);
 		sliders.set('effects', 0.5);
-		expect(handle.style.transform).toBe('translate3d(100px, 0px, 0px)');
-		handle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-		document.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }));
-		expect(handle.style.transform).toBe('translate3d(200px, 0px, 0px)');
-		document.dispatchEvent(new MouseEvent('mousemove', { clientX: 100 }));
-		document.dispatchEvent(new MouseEvent('mouseup'));
+		const effects = sliders.element.querySelector('.effectsVolume') as HTMLElement;
+		const input = effects.querySelector('input') as HTMLInputElement;
+		expect([input.type, input.value, effects.textContent]).toEqual(['range', '50', 'Sounds50%']);
+		// Shown, not changed
+		expect(changed).toEqual([]);
+		input.value = '25';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
 		expect(changed).toEqual(['effects 0.25']);
-		// Taken away, it no longer listens
-		sliders.remove();
-		document.dispatchEvent(new MouseEvent('mouseup'));
-		expect(changed).toHaveLength(1);
+		expect(effects.textContent).toBe('Sounds25%');
+		expect(input.style.getPropertyValue('--level')).toBe('25%');
 	});
 });
 
@@ -229,17 +267,19 @@ describe('the records', () => {
 		expect(journalList([], 'Nothing yet').textContent).toBe('Nothing yet');
 		const list = bestiaryList([
 			{ known: true, name: 'Rat', stats: 'HP 5', line: 'Small.', sprite: 'rat' },
-			{ known: false, name: 'Wraith', stats: 'HP 50', line: 'Cold.', sprite: 'wraith' },
+			{ known: false, name: 'Lich', stats: 'HP 50', line: 'Cold.', sprite: 'lich' },
 			{ known: true, name: 'Dawnwyrm', stats: 'HP 400', line: 'Fallen.', sprite: 'dragonhead', row: 0 },
 			{ known: true, name: 'Eclipse', stats: 'HP 900', line: 'Hungry.', boss: 'eclipse' },
 		]);
-		const [rat, wraith, dragon, eclipse] = [...list.children] as HTMLElement[];
+		const [rat, lich, dragon, eclipse] = [...list.children] as HTMLElement[];
 		const sprite = rat.querySelector('.recordsSprite') as HTMLElement;
 		expect(sprite.style.backgroundImage).toContain('img/monsters.png');
 		expect(rat.querySelector('.recordsStats')?.textContent).toBe('HP 5');
-		expect(wraith.className).toBe('recordsEntry recordsMonster unknown');
-		expect(wraith.querySelector('.recordsName')?.textContent).toBe('？？？');
-		expect(wraith.querySelector('.recordsSprite')).toBeNull();
+		expect(lich.className).toBe('recordsEntry recordsMonster unknown');
+		expect(lich.querySelector('.recordsName')?.textContent).toBe('？？？');
+		// Its shape is there, for the style sheet to darken
+		expect(lich.querySelector('.recordsSprite')).not.toBeNull();
+		expect(lich.querySelector('.recordsStats')).toBeNull();
 		expect(dragon.querySelector('.recordsSprite')?.getAttribute('style')).toContain('dragonsprite.png');
 		expect(eclipse.querySelector('.recordsPicture')?.className).toBe('recordsPicture boss eclipse');
 	});
@@ -262,23 +302,5 @@ describe('the records', () => {
 		expect(dragon.style.getPropertyValue('--walk-from')).toBe('0px -1640px');
 		expect(dragon.style.getPropertyValue('--walk-steps')).toBe('3');
 		expect(parseFloat(dragon.style.transform.slice(6))).toBeCloseTo(64 / 81);
-	});
-
-	it('open beside the game where the page has room, on the right first, or else over the board', () => {
-		const board = { left: 400, top: 300, width: 480, height: 480 };
-		const page = { width: 1280, height: 800 };
-		// Room on the right
-		expect(recordPlace({ left: 360, top: 0, width: 560, height: 820 }, board, page, 50))
-			.toEqual({ left: 932, top: 12, width: 336, height: 726 });
-		// Only on the left
-		expect(recordPlace({ left: 700, top: 0, width: 560, height: 820 }, board, page, 50))
-			.toEqual({ left: 268, top: 12, width: 420, height: 726 });
-		// No room beside it, as on a phone: over the board
-		expect(recordPlace({ left: 0, top: 30, width: 375, height: 700 }, board, { width: 375, height: 812 }, 50)).toEqual(board);
-
-		const panel = openRecord(document.body, 'Bestiary', bestiaryList([]), 'Close', () => {});
-		placeRecord(panel, { left: 932, top: 12, width: 324, height: 726 });
-		expect(panel.className).toBe('records placed');
-		expect([panel.style.left, panel.style.top, panel.style.width, panel.style.height]).toEqual(['932px', '12px', '324px', '726px']);
 	});
 });

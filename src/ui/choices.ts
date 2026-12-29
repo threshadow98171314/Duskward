@@ -27,7 +27,7 @@ export interface ChoiceOffer {
 }
 
 const FADE_MS = 500;
-const TAP = ['click', 'touchstart'];
+const TAP = ['click'];
 const SKILLS_TAKEN = 2;
 
 // Shows a choice; done with the number of the card chosen (or null for none), and the

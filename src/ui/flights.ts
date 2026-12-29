@@ -1,5 +1,6 @@
 // What a match gathers flies off the board to where it goes, shrinking on the way:
-// to the stockpile, the keeper's sword, or off one side of the world. Each one is a
+// to the stockpile, to the keeper's status or magic, or off one side of the world. It
+// flies over the interface, in a layer that starts at the board's top left. Each is a
 // square of the style sheets' .resourceEffect, coloured for its kind of resource;
 // the squares are kept and used again.
 
@@ -12,12 +13,12 @@ export class ResourceFlights {
 	private readonly spare: HTMLElement[] = [];
 
 	// The squares fly over the board, laid out in cells this big
-	constructor(private readonly board: HTMLElement, private readonly cell: number) {}
+	constructor(private readonly layer: HTMLElement, private readonly cell: number) {}
 
 	// Sends a square of a kind of resource from a cell of the board to a point, both
 	// measured from the board's top left
 	send(row: number, column: number, kind: string, to: [number, number]): void {
-		const square = this.spare.pop() ?? this.board.appendChild(element('div'));
+		const square = this.spare.pop() ?? this.layer.appendChild(element('div'));
 		square.className = 'resourceEffect ' + kind;
 		square.style.transform = translate((column + 0.5) * this.cell, (row + 0.5) * this.cell, 1);
 		settle(square);

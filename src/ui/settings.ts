@@ -6,7 +6,7 @@
 import type { InstallWay } from '../platform/install.ts';
 import { element, onPress } from './dom.ts';
 
-const TAP = ['click', 'touchstart'];
+const TAP = ['click'];
 
 export interface Setting {
 	key: string;

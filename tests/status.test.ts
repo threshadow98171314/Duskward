@@ -28,10 +28,11 @@ describe('the keeper’s status', () => {
 		expect(heartsFor(170)).toEqual({ total: 14, big: 3 });
 	});
 
-	it('fills the hearts from the last one back, a big one holding twice as much', () => {
-		expect(heartShares(25, { total: 3, big: 0 })).toEqual([0.5, 1, 1]);
+	it('fills the hearts from the first one on, a big one holding twice as much', () => {
+		expect(heartShares(25, { total: 3, big: 0 })).toEqual([1, 1, 0.5]);
 		expect(heartShares(0, { total: 2, big: 0 })).toEqual([0, 0]);
-		expect(heartShares(30, { total: 3, big: 1 })).toEqual([0.5, 1, 1]);
+		expect(heartShares(30, { total: 3, big: 1 })).toEqual([1, 1, 0]);
+		expect(heartShares(-5, { total: 2, big: 0 })).toEqual([0, 0]);
 	});
 
 	it('pops up new hearts one after another, each as full as it is', () => {
@@ -39,14 +40,15 @@ describe('the keeper’s status', () => {
 		status.setHealth(25, 30);
 		const hearts = [...board.querySelectorAll('.statusContainer > .hearts > div')];
 		expect(hearts.map((heart) => heart.className)).toEqual(['heart prepop', 'heart prepop', 'heart prepop']);
-		expect(hearts.map((heart) => widthOf(heart.querySelector('.bar')))).toEqual(['50%', '100%', '100%']);
+		expect(hearts.map((heart) => widthOf(heart.querySelector('.bar')))).toEqual(['100%', '100%', '50%']);
 		vi.advanceTimersByTime(100);
 		expect(board.querySelectorAll('.hearts > .prepop')).toHaveLength(1);
 		vi.advanceTimersByTime(100);
 		expect(board.querySelectorAll('.hearts > .prepop')).toHaveLength(0);
 		status.setHealth(0, 30);
 		expect(hearts.every((heart) => heart.classList.contains('empty'))).toBe(true);
-		expect(status.numHearts()).toBe(3);
+		// And in numbers
+		expect((board.querySelector('.hearts') as HTMLElement).dataset.value).toBe('0 / 30');
 	});
 
 	it('turns the first hearts big once there are too many', () => {
@@ -65,6 +67,7 @@ describe('the keeper’s status', () => {
 		expect(shield.previousElementSibling?.className).toBe('hearts');
 		expect(shield.classList.contains('prepop')).toBe(true);
 		expect(widthOf(shield.firstElementChild)).toBe('75%');
+		expect(shield.dataset.value).toBe('3');
 		vi.advanceTimersByTime(100);
 		expect(shield.className).toBe('shield');
 		status.setShield(0, 4);
@@ -76,14 +79,13 @@ describe('the keeper’s status', () => {
 
 	it('fills the experience bar, and shows it a moment later', () => {
 		const { board, status } = page();
-		status.setExperience(3, 12);
+		status.setExperience(3, 12, 'Level 2');
 		const bar = board.querySelector('.xpBar') as HTMLElement;
-		expect(bar.className).toBe('xpBar litBorder hidden');
-		expect((bar.querySelector('.fill') as HTMLElement).style.height).toBe('25%');
-		// Across the dock on a phone held upright
-		expect((bar.querySelector('.fill') as HTMLElement).style.getPropertyValue('--fill')).toBe('25%');
+		expect(bar.className).toBe('xpBar hidden');
+		expect(widthOf(bar.querySelector('.xpTrack > .fill'))).toBe('25%');
+		expect([bar.dataset.level, bar.dataset.value]).toEqual(['Level 2', '3 / 12']);
 		vi.advanceTimersByTime(100);
-		expect(bar.className).toBe('xpBar litBorder');
+		expect(bar.className).toBe('xpBar');
 		expect(bar.querySelector('.fill')?.className).toBe('fill');
 	});
 
@@ -93,7 +95,7 @@ describe('the keeper’s status', () => {
 		const ward = board.querySelector('.statusContainer > .ward') as HTMLElement;
 		expect(ward.className).toBe('ward');
 		expect((ward.querySelector('.fill') as HTMLElement).style.height).toBe('75%');
-		expect(ward.querySelector('.wardValue')?.textContent).toBe('6');
+		expect(ward.dataset.value).toBe('6');
 		status.setWard(0, 8);
 		expect(ward.className).toBe('ward hidden');
 	});

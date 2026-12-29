@@ -14,7 +14,8 @@ function press(target: Element) {
 describe('the settings', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
-		document.body.innerHTML = '<div class="menuBar"></div>';
+		document.body.innerHTML = '<div id="hud"></div>';
+		vi.spyOn(Graphics, 'closeMenu').mockImplementation(() => {});
 		localStorage.clear();
 	});
 
@@ -73,9 +74,9 @@ describe('the settings', () => {
 		expect(Settings.get('mouseTips')).toBe(true);
 		expect(added[0].className).toBe('settingsMenu submenu');
 		press(added[0].querySelector('li') as Element);
-		const panel = document.querySelector('body > .records.settingsPanel') as HTMLElement;
+		const panel = document.querySelector('#hud > .records.settingsPanel') as HTMLElement;
 		expect(panel.querySelector('.recordsTitle')?.textContent).toBe('設定');
-		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['動畫速度', '閒置提示', '滑鼠提示', '色盲輔助圖樣']);
+		expect([...panel.querySelectorAll('.settingsName')].map((name) => name.textContent)).toEqual(['動畫速度', '閒置提示', '說明提示', '色盲輔助圖樣']);
 		expect(held).toEqual(['hold']);
 		// Only one at a time
 		press(added[0].querySelector('li') as Element);
@@ -116,7 +117,7 @@ describe('the settings', () => {
 		GameOptions.load();
 		SettingsPanel.init();
 		press(added[0].querySelector('li') as Element);
-		const panel = document.querySelector('body > .records.settingsPanel') as HTMLElement;
+		const panel = document.querySelector('#hud > .records.settingsPanel') as HTMLElement;
 		// This browser has not offered to install it
 		expect(panel.querySelector('[data-setting="install"]')).toBeNull();
 

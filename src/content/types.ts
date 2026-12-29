@@ -1,8 +1,9 @@
 // The shape of the game's content. The data itself lives in the other files of
 // src/content, and validate.ts checks it fits together when the game loads.
 
-// Where gathered tiles fly on screen: a point, the side the swap was on, or the sword meter
-export type EffectDestination = [number, number] | 'side' | 'sword';
+// Where gathered tiles fly on screen: the stockpile, a part of the keeper's status,
+// their magic, or off the side the swap was on
+export type EffectDestination = 'stores' | 'hearts' | 'shield' | 'sword' | 'magic' | 'side';
 
 export interface ResourceDef {
 	// The tile's code on the board

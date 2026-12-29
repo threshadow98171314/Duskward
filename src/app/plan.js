@@ -10,7 +10,9 @@ import Daily from './daily.js';
 // The answer marks that building, as clicking it would; the keeper can also leave
 // the order to their own judgement. The game waits while the keeper chooses. On
 // the very first morning nobody asks yet: the keeper has not gathered anything,
-// and works towards the first building the village needs.
+// and works towards the first building the village needs. The keeper can also ask to
+// choose at any time of the day, from the card that shows what is raised next (see
+// src/app/graphics/hud.js).
 
 var MORNING_DELAY = 6000;
 
@@ -74,9 +76,16 @@ function ask() {
 	buildings.forEach(function(building) {
 		State.plannedSeen.push(building.options.type.className);
 	});
+	offer(buildings);
+}
 
+function isAsked(building) {
+	return building.options.type.className == State.prioritizedBuilding;
+}
+
+function offer(buildings) {
 	E.trigger('hold');
-	offerChoice(document.getElementById('gameContainer'), {
+	offerChoice(G().layer(), {
 		className: 'buildPlan',
 		speaker: G().getText('SERA'),
 		text: G().getText('BUILD_PLAN'),
@@ -85,11 +94,20 @@ function ask() {
 		}),
 		skip: G().getText('BUILD_PLAN_SKIP')
 	}, function(chosen) {
-		if(chosen != null) {
-			E.trigger('prioritizeBuilding', [buildings[chosen]]);
+		// Asking for a building twice takes it back, which is how the order is left to
+		// the keeper again
+		var asked = buildings.filter(isAsked)[0] || null;
+		var wanted = chosen == null ? asked : buildings[chosen];
+		if(wanted != null && (chosen == null || wanted != asked)) {
+			E.trigger('prioritizeBuilding', [wanted]);
 		}
 		E.trigger('letGo');
 	});
+}
+
+// Whether there is more than one building to choose from, and time to build it today
+function canChoose() {
+	return waiting().length > 1 && !Daily.over() && !document.body.classList.contains('night');
 }
 
 export default {
@@ -98,6 +116,15 @@ export default {
 			setTimeout(ask, MORNING_DELAY);
 		});
 	},
+
+	// Asks which building comes first, when the keeper wants to choose
+	choose: function() {
+		if(canChoose()) {
+			offer(waiting());
+		}
+	},
+
+	canChoose: canChoose,
 
 	buildingName: buildingName,
 	costText: costText,

@@ -1,168 +1,182 @@
-// The menu bar along the bottom of the page. Its button opens and closes it, and it
-// holds the difficulty, the language, the button to the other settings, the keeper's
-// records and the volume of the music and the sounds. The style sheet draws each
-// part's heading from its data-heading.
+// The menu: a panel over the game, which waits while it is open. It holds the keeper's
+// records, the volume of the music and the sounds, the difficulty, the language, the
+// button to the other settings, the full screen and the way back to the title. The
+// style sheet draws each part's heading from its data-heading, and puts the parts in
+// their order.
 
-import { element, onPress, PRESS } from './dom.ts';
+import { element, onPress } from './dom.ts';
+import { IconButton } from './buttons.ts';
 
-const TAP = ['click', 'touchstart'];
-const CLOSING_MS = 200;
+const TAP = ['click'];
 
-export class MenuBar {
-	constructor(private readonly bar: HTMLElement) {
-		const button = bar.querySelector<HTMLElement>('.menuBtn');
-		if (button !== null) {
-			onPress(button, () => this.toggle(), TAP);
-		}
+export class MenuPanel {
+	// Behind the panel, over everything else: pressing it closes the menu
+	private readonly shade = element('div', 'menuShade');
+	private readonly panel: HTMLElement;
+	private readonly parts = element('div', 'menuParts');
+
+	constructor(parent: HTMLElement, title: string, close: string,
+		private readonly onOpen: () => void, private readonly onClose: () => void) {
+		this.panel = element('div', 'menuPanel', element('div', 'menuTop', element('div', 'menuTitle', title),
+			new IconButton('menuClose', 'close', close, () => this.close()).element), this.parts);
+		onPress(this.shade, () => {
+			this.close();
+			return false;
+		}, TAP);
+		parent.append(this.shade, this.panel);
+	}
+
+	isOpen(): boolean {
+		return this.panel.classList.contains('open');
 	}
 
 	toggle(): void {
-		this.bar.classList.toggle('open');
-		this.bar.classList.add('closing');
-		setTimeout(() => this.bar.classList.remove('closing'), CLOSING_MS);
+		if (this.isOpen()) {
+			this.close();
+		} else {
+			this.show(true);
+			this.onOpen();
+		}
 	}
 
 	// Puts the menu away, if it is open
 	close(): void {
-		if (this.bar.classList.contains('open')) {
-			this.toggle();
+		if (this.isOpen()) {
+			this.show(false);
+			this.onClose();
 		}
 	}
 
-	// Adds a part to the menu, at the end
+	// Adds a part to the menu
 	add(part: HTMLElement): void {
-		this.bar.append(part);
+		this.parts.append(part);
+	}
+
+	private show(open: boolean): void {
+		this.shade.classList.toggle('open', open);
+		this.panel.classList.toggle('open', open);
 	}
 }
 
-// A part of the menu, under its heading
+// A part of the menu, under its heading if it has one
 function submenu<K extends 'ul' | 'div'>(tag: K, className: string, heading: string, ...children: HTMLElement[]) {
 	const part = element(tag, className + ' submenu', ...children);
-	part.dataset.heading = heading;
+	if (heading !== '') {
+		part.dataset.heading = heading;
+	}
 	return part;
 }
 
-// The difficulty: a switch for casual play. Pressing it flips it, and says which way
-// it went.
-export function difficultyMenu(heading: string, casual: boolean, onFlip: () => boolean): HTMLElement {
-	const part = submenu('div', 'difficulty', heading, element('div', 'difficultySwitch litBorder'));
-	part.classList.toggle('casual', casual);
-	onPress(part, () => {
-		part.classList.toggle('casual', onFlip());
+// Something in the menu to press
+function choice(label: string, press: () => void, className = ''): HTMLElement {
+	const button = element('li', ('litBorder ' + className).trim(), label);
+	onPress(button, () => {
+		press();
+		return false;
 	}, TAP);
-	return part;
+	return button;
+}
+
+// The difficulty: the usual one, or casual play, the one in use picked out, with a
+// word about what it changes
+export function difficultyMenu(heading: string, names: { usual: string; casual: string; note: string }, casual: boolean,
+	onChoose: (casual: boolean) => void): HTMLElement {
+	const buttons: HTMLElement[] = [false, true].map((easy) => choice(easy ? names.casual : names.usual, () => {
+		if (!buttons[Number(easy)].classList.contains('selected')) {
+			pick(easy);
+			onChoose(easy);
+		}
+	}));
+	const pick = (easy: boolean) => buttons.forEach((button, i) => button.classList.toggle('selected', i === Number(easy)));
+	pick(casual);
+	return submenu('ul', 'difficulty', heading, ...buttons, element('div', 'menuNote', names.note));
 }
 
 // The languages, the one in use picked out
 export function languageMenu(heading: string, languages: { code: string; name: string }[], current: string,
 	onChoose: (code: string) => void): HTMLElement {
-	return submenu('ul', 'language', heading, ...languages.map(({ code, name }) => {
-		const choice = element('li', 'litBorder' + (code === current ? ' selected' : ''), name);
-		onPress(choice, () => {
-			onChoose(code);
-			return false;
-		}, TAP);
-		return choice;
-	}));
+	return submenu('ul', 'language', heading, ...languages.map(({ code, name }) =>
+		choice(name, () => onChoose(code), code === current ? 'selected' : '')));
 }
 
-// The settings: a button that opens them (see ./settings.ts). It sits beside the
-// languages, so the menu grows no taller.
+// The settings: a button that opens them (see ./settings.ts)
 export function settingsMenu(heading: string, label: string, open: () => void): HTMLElement {
-	const button = element('li', 'litBorder', label);
-	onPress(button, () => {
-		open();
-		return false;
-	}, TAP);
-	return submenu('ul', 'settingsMenu', heading, button);
+	return submenu('ul', 'settingsMenu', heading, choice(label, open));
 }
 
 // The keeper's records to open
 export function recordsMenu(heading: string, records: { label: string; open: () => void }[]): HTMLElement {
-	return submenu('ul', 'recordsMenu', heading, ...records.map(({ label, open }) => {
-		const record = element('li', 'litBorder', label);
-		onPress(record, () => {
-			open();
-			return false;
-		}, TAP);
-		return record;
+	return submenu('ul', 'recordsMenu', heading, ...records.map(({ label, open }) => choice(label, open)));
+}
+
+// The full screen; what the button says changes with what pressing it does
+export function screenMenu(label: string, toggle: () => void): { element: HTMLElement; set: (label: string) => void } {
+	const button = choice(label, toggle);
+	return {
+		element: submenu('ul', 'screenMenu', '', button),
+		set: (says) => {
+			button.textContent = says;
+		},
+	};
+}
+
+export interface HomeTexts {
+	label: string;
+	// What would be lost by leaving now
+	ask: () => string;
+	yes: string;
+	no: string;
+}
+
+// The way back to the title, which asks first; reset() takes the question back
+export function homeMenu(texts: HomeTexts, leave: () => void): { element: HTMLElement; reset: () => void } {
+	const part = submenu('ul', 'homeMenu', '');
+	const reset = () => part.replaceChildren(choice(texts.label, () => {
+		part.replaceChildren(element('div', 'homeAsk', texts.ask()), choice(texts.yes, leave), choice(texts.no, reset));
 	}));
+	reset();
+	return { element: part, reset };
 }
 
 export type Volume = 'music' | 'effects';
 
-// The volume sliders, for the music and the sounds. A handle is dragged along its
-// track; letting go sets the volume, from 0 at the left to 1 at the right.
+// The volume sliders, for the music and the sounds, each with its name and how loud it
+// is. The change is heard while the slider moves.
 export class VolumeSliders {
 	readonly element: HTMLElement;
-	private readonly handles = new Map<Volume, HTMLElement>();
-	private readonly volumes = new Map<Volume, number>();
-	private readonly listening = new AbortController();
-	private dragging: { volume: Volume; handle: HTMLElement; left: number; width: number; at: number } | null = null;
+	private readonly sliders = new Map<Volume, { input: HTMLInputElement; level: HTMLElement }>();
 
-	constructor(private readonly onChange: (volume: Volume, level: number) => void) {
-		this.element = element('div', 'volumeControls', this.slider('music'), this.slider('effects'));
-		// Heard on the way down, before anything on the page keeps the move to itself
-		const signal = this.listening.signal;
-		for (const type of ['mousemove', 'touchmove']) {
-			document.addEventListener(type, (event) => this.move(event), { signal, capture: true });
-		}
-		for (const type of ['mouseup', 'touchend']) {
-			document.addEventListener(type, () => this.letGo(), { signal, capture: true });
-		}
-		window.addEventListener('resize', () => this.volumes.forEach((level, volume) => this.set(volume, level)), { signal });
+	constructor(heading: string, names: Record<Volume, string>, private readonly onChange: (volume: Volume, level: number) => void) {
+		this.element = submenu('div', 'volumeControls', heading, this.slider('music', names.music), this.slider('effects', names.effects));
 	}
 
-	// Puts a handle where a volume puts it
+	// Shows a volume, from 0 to 1
 	set(volume: Volume, level: number): void {
-		this.volumes.set(volume, level);
-		const handle = this.handles.get(volume) as HTMLElement;
-		handle.style.transform = slide(level * trackOf(handle).offsetWidth);
-	}
-
-	// Takes the sliders off the page, and stops listening for the drags
-	remove(): void {
-		this.listening.abort();
-		this.element.remove();
-	}
-
-	private slider(volume: Volume): HTMLElement {
-		const handle = element('div', 'sliderHandle');
-		this.handles.set(volume, handle);
-		onPress(handle, () => {
-			const track = trackOf(handle).getBoundingClientRect();
-			this.dragging = { volume, handle, left: track.left + window.scrollX, width: track.width, at: (this.volumes.get(volume) ?? 0) * track.width };
-		}, PRESS);
-		return element('div', volume + 'Volume volumeSlider',
-			element('div', 'nightSprite'), element('div', 'sliderTrack litBorder'), handle);
-	}
-
-	private move(event: Event): void {
-		const dragging = this.dragging;
-		if (dragging === null) {
-			return;
+		const slider = this.sliders.get(volume);
+		if (slider !== undefined) {
+			slider.input.value = String(Math.round(level * 100));
+			this.tell(volume);
 		}
-		const point = 'changedTouches' in event ? (event as TouchEvent).changedTouches[0] : event as MouseEvent;
-		dragging.at = Math.min(dragging.width, Math.max(0, point.pageX - dragging.left));
-		dragging.handle.style.transform = slide(dragging.at);
 	}
 
-	private letGo(): void {
-		const dragging = this.dragging;
-		if (dragging === null) {
-			return;
-		}
-		this.dragging = null;
-		const level = dragging.width > 0 ? dragging.at / dragging.width : 0;
-		this.volumes.set(dragging.volume, level);
-		this.onChange(dragging.volume, level);
+	private slider(volume: Volume, name: string): HTMLElement {
+		const input = element('input', 'volumeInput'), level = element('span', 'volumeLevel');
+		input.type = 'range';
+		input.min = '0';
+		input.max = '100';
+		input.step = '5';
+		this.sliders.set(volume, { input, level });
+		input.addEventListener('input', () => {
+			this.tell(volume);
+			this.onChange(volume, Number(input.value) / 100);
+		});
+		return element('label', volume + 'Volume volumeSlider', element('span', 'volumeName', name), input, level);
 	}
-}
 
-function trackOf(handle: HTMLElement): HTMLElement {
-	return handle.parentElement?.querySelector('.sliderTrack') as HTMLElement;
-}
-
-function slide(x: number): string {
-	return 'translate3d(' + x + 'px, 0px, 0px)';
+	// How loud, in words, and as much of the track filled in
+	private tell(volume: Volume): void {
+		const { input, level } = this.sliders.get(volume) as { input: HTMLInputElement; level: HTMLElement };
+		level.textContent = input.value + '%';
+		input.style.setProperty('--level', input.value + '%');
+	}
 }

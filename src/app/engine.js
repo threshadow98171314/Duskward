@@ -29,7 +29,10 @@ import Tutorial from './tutorial.js';
 import { watchNight } from './effects.js';
 import { daySeed } from '../core/daily.ts';
 
-var DRAG_THRESHOLD = 30; // in pixels
+// A tile is dragged this far across the screen, or this share of a cell where the
+// cells are small, before it is swapped
+var DRAG_THRESHOLD = 30;
+var DRAG_SHARE = 0.45;
 // What a press is: the mouse going down, or a finger touching
 var PRESS = ['mousedown', 'touchstart'];
 var MOBILE_RATIO = 16/10; // height/width
@@ -114,10 +117,11 @@ function startDrag(cell) {
 
 function endDrag(delta) {
 	if(activeTile != null) {
-		var dx = delta.x / DRAG_THRESHOLD;
+		var threshold = Math.min(DRAG_THRESHOLD, DRAG_SHARE * Graphics.tileOnScreen()) || DRAG_THRESHOLD;
+		var dx = delta.x / threshold;
 		dx = dx < 0 ? Math.ceil(dx) : Math.floor(dx);
 		dx = dx / Math.abs(dx) || 0;
-		var dy = delta.y / DRAG_THRESHOLD;
+		var dy = delta.y / threshold;
 		dy = dy < 0 ? Math.ceil(dy) : Math.floor(dy);
 		dy = dy / Math.abs(dy) || 0;
 		if(Math.abs(dx) + Math.abs(dy) == 1) {
@@ -165,20 +169,6 @@ function isModernBrowser() {
 	return ( location.search.indexOf( 'ignorebrowser' ) >= 0 || ( typeof Storage != 'undefined' ) );
 }
 
-// While the game is paused, a press anywhere on the page carries on with it
-function setPaused(p) {
-	Engine.paused = p;
-	if(p) {
-		['click', 'touchstart'].forEach(function(type) {
-			document.body.addEventListener(type, carryOn, { once: true });
-		});
-	}
-}
-
-function carryOn() {
-	EventManager.trigger('unpause');
-}
-
 // A press the page does nothing else with
 function stop(e) {
 	e.preventDefault();
@@ -202,26 +192,15 @@ function listenToPage() {
 			EventManager.trigger('phaseChange', [!Engine.isNight()]);
 		});
 	}
-	var pauseIcon = document.getElementById('pauseIcon');
-	['click', 'touchstart'].forEach(function(type) {
-		pauseIcon.addEventListener(type, function(e) {
-			if(!Engine.paused) {
-				EventManager.trigger('pause');
-				stop(e);
-			}
-		});
-	});
-	// A press anywhere else closes the spells; the page does nothing else with it,
-	// unless it is for typing, a link or a button
+	// A press anywhere else closes the spells; the page does nothing else with it, unless
+	// it is on the title or the interface over the game, whose buttons are clicked
 	PRESS.forEach(function(type) {
 		document.body.addEventListener(type, function(e) {
 			EventManager.trigger('toggleMenu');
-			var target = e.target;
-			if(!(target.tagName == 'TEXTAREA' || target.tagName == 'A' || target.tagName == 'INPUT' ||
-					(target.hasAttribute && target.hasAttribute('data-clickable')))) {
+			if(!(e.target instanceof Element && e.target.closest('#loadingScreen, #hud, a, button, input, textarea') != null)) {
 				stop(e);
 			}
-		});
+		}, { passive: false });
 	});
 }
 
@@ -276,20 +255,22 @@ function listenToBoard(board) {
 }
 
 // The world: a building's bars of materials, or a building lifted for its upgrade,
-// pressed, is seen to first
+// clicked, is seen to first. A finger held on one only asks what it is, and makes no
+// click (src/ui/tooltip.ts).
 function listenToWorld(world) {
 	PRESS.forEach(function(type) {
 		world.addEventListener(type, function(e) {
-			if(e.target instanceof Element && e.target.closest('.villageCanvas') != null) {
-				var point = pointOf(e);
-				var building = Graphics.buildingAt(point.clientX, point.clientY);
-				if(building) {
-					EventManager.trigger('prioritizeBuilding', [building]);
-				}
-			}
 			EventManager.trigger('toggleMenu');
-			stop(e);
+			e.stopPropagation();
 		});
+	});
+	world.addEventListener('click', function(e) {
+		var building = e.target instanceof Element && e.target.closest('.villageCanvas') != null ?
+			Graphics.buildingAt(e.clientX, e.clientY) : null;
+		if(building) {
+			EventManager.trigger('prioritizeBuilding', [building]);
+		}
+		stop(e);
 	});
 }
 
@@ -353,9 +334,13 @@ var Engine = {
 							keeper: function() {
 								return World.getDude();
 							},
-							// The village shows what the keeper works towards next
+							// The village shows what the keeper works towards next, and the
+							// interface says so, with the time of day
 							plan: function() {
 								return World.plan();
+							},
+							clock: function() {
+								return World.clock();
 							}
 						}],
 						World,
@@ -427,16 +412,20 @@ var Engine = {
 			Engine.paused = false;
 			Engine.init();
 		});
-		// An item pressed is used, unless the world is busy
+		// An item pressed is used, unless the world is busy. By day the items wait for the
+		// night; only the Dawn Heart answers, to say so.
 		EventManager.bind('itemPressed', function(item) {
-			if(World.canMove()) {
+			if(World.canMove() && !Engine.paused && (World.isNight() || item == 'dawnHeart')) {
 				EventManager.trigger('toggleMenu');
 				Loot.useItem(item);
 			}
 		});
 		EventManager.bind('deleteSlot', GameState.deleteSlot);
 		EventManager.bind('importSlot', importSlot);
-		EventManager.bind('pause', setPaused.bind(this, true));
+		// Paused, the game says so over everything (src/app/graphics/system.js)
+		EventManager.bind('pause', function() {
+			Engine.paused = true;
+		});
 		// Every open choice holds the game; it moves again once all of them are let go
 		EventManager.bind('hold', function() {
 			holds++;
@@ -452,7 +441,7 @@ var Engine = {
 			if(holds > 0) {
 				return;
 			}
-			setPaused(false);
+			Engine.paused = false;
 			EventManager.trigger('afterUnpaused');
 		});
 		

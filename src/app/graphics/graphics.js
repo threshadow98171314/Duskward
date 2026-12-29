@@ -6,15 +6,16 @@ import WorldGraphics from './world.js';
 import LootGraphics from './loot.js';
 import MagicGraphics from './magic.js';
 import AudioGraphics from './audio.js';
+import Hud from './hud.js';
+import System from './system.js';
 import Sprites from './sprites.js';
 import { StatusBar, heartsFor } from '../../ui/status.ts';
 import { Notices } from '../../ui/notices.ts';
 import { TitleScreen } from '../../ui/title.ts';
 import { EndScreen } from '../../ui/ending.ts';
-import { MenuBar } from '../../ui/menu.ts';
-import { fitGame, fitPortrait, fitScreen } from '../../ui/fit.ts';
+import { fitTitle, fitWindow, TITLE_HORIZON, WORLD_HEIGHT } from '../../ui/fit.ts';
+import { sharpness } from '../../render/surface.ts';
 import State from '../gamestate.js';
-import GameBoard from '../gameboard.js';
 import Settings from '../settings.js';
 import { ACHIEVEMENTS } from '../../content/achievements.ts';
 import { earnedCount } from '../../core/achievements.ts';
@@ -121,7 +122,7 @@ function classNames(list) {
 var endScreen = null;
 function ending() {
 	if(endScreen == null) {
-		endScreen = new EndScreen(document.body, {
+		endScreen = new EndScreen(Hud.layer(), {
 			clear: Graphics.getText('CLEAR'),
 			continue: Graphics.getText('CONTINUE'),
 			newGamePlus: Graphics.getText('NEWGAMEPLUS')
@@ -220,49 +221,65 @@ function savedGame(slotInfo) {
 	return slotInfo === 'empty' ? null : slotInfo;
 }
 
-// The menu bar along the bottom of the page (src/ui/menu.ts); there is only the one
-var menuBar = null;
-
-// The title and the game are scaled down to fit a small window, by rules in a style
-// sheet of their own (src/ui/fit.ts). On a phone held upright, the game fills the
-// width and sits in the middle of the screen.
-var scaleSheet = null;
-var scaleRules = null;
-var listeningToResize = false;
-function scaleToViewport() {
-	var width = document.documentElement.clientWidth,
-		height = document.documentElement.clientHeight;
-	var rules = [];
-	var screenScale = fitScreen(width, height);
-	if(screenScale < 1) {
-		rules.push(scaled('#loadingScreen', screenScale));
-	}
-	if(GameBoard.options.mobile) {
-		var fit = fitPortrait(width, height);
-		rules.push('#gameContainer { top: ' + fit.top + 'px; transform-origin: 50% 0 0; transform: scale(' + fit.scale + '); }');
-	} else if(fitGame(width, height) < 1) {
-		rules.push(scaled('#gameContainer', fitGame(width, height)));
-	}
-
-	if(!scaleSheet) {
-		var style = document.createElement('style');
-		document.head.appendChild(style);
-		scaleSheet = style.sheet;
-	}
-	if(rules.join() == scaleRules) {
-		return;
-	}
-	scaleRules = rules.join();
-	while(scaleSheet.cssRules.length > 0) {
-		scaleSheet.deleteRule(0);
-	}
-	rules.forEach(function(rule, i) {
-		scaleSheet.insertRule(rule, i);
+// Fits everything into the window (src/ui/fit.ts): the game as large as it goes, the
+// title, and the interface around them. The style sheets lay it all out from what is
+// written on the page here (see layout.css), and each canvas is made as sharp as the
+// screen shows it. On the title, the land lies lower, and comes up as a game starts.
+// A window with less room than this beside the board, in the interface's pixels, is short
+var SHORT_BESIDE = 440;
+// How large a cell of the board is on the screen
+var cellOnScreen = 0;
+// Whether the land is still coming up from where the title had it
+var landRises = false;
+function layOut() {
+	var root = document.documentElement, body = document.body.classList;
+	var page = { width: root.clientWidth, height: root.clientHeight };
+	var density = window.devicePixelRatio || 1;
+	var fit = fitWindow(page, BoardGraphics.size(), Hud.dockHeight() || undefined, density);
+	var titleFit = fitTitle(page);
+	var sizes = {
+		'page-width': page.width,
+		'page-height': page.height,
+		'board-left': fit.board.left,
+		'board-top': fit.board.top,
+		'board-width': fit.board.width,
+		'board-height': fit.board.height,
+		'panel': fit.panel,
+		'horizon': page.height * TITLE_HORIZON
+	};
+	Object.keys(sizes).forEach(function(name) {
+		root.style.setProperty('--' + name, sizes[name] + 'px');
 	});
+	root.style.setProperty('--scale', fit.scale);
+	root.style.setProperty('--hud', fit.hud);
+	root.style.setProperty('--title', titleFit.scale);
+	body.toggle('wide', fit.wide);
+	body.toggle('tall', !fit.wide);
+	body.toggle('roomy', fit.roomy);
+	body.toggle('short', fit.wide && (page.height - fit.board.top) / fit.hud < SHORT_BESIDE);
+	body.toggle('titleAcross', titleFit.wide);
+	cellOnScreen = BoardGraphics.cellSize() * fit.scale;
+
+	// The land reaches the edges of the window, whatever the game's scale is
+	var side = Math.ceil(fit.board.left / fit.scale) + 3;
+	var low = body.contains('titleScreen') || landRises;
+	var ground = low ? Math.max(page.height * TITLE_HORIZON, fit.board.top) : fit.board.top;
+	var above = Math.max(0, Math.ceil(ground / fit.scale - WORLD_HEIGHT));
+	var ratio = sharpness(fit.scale, density);
+	WorldGraphics.fit(ratio, { side: side, top: above }, {
+		width: Math.ceil(page.width / fit.scale) + 2,
+		height: Math.ceil((page.height - fit.board.top) / fit.scale) + 1
+	});
+	BoardGraphics.fit(ratio, { side: side, top: Math.max(0, Math.ceil(fit.board.top / fit.scale - WORLD_HEIGHT)) });
 }
 
-function scaled(selector, scale) {
-	return selector + ' { transform-origin: 50% 0 0; transform: scale(' + scale + '); }';
+// The page changes size with the window, and as the full screen comes and goes
+var listeningToResize = false;
+function followWindow() {
+	if(!listeningToResize) {
+		listeningToResize = true;
+		window.addEventListener('resize', layOut);
+	}
 }
 
 function activateHyperspace() {
@@ -286,12 +303,6 @@ var Graphics = {
 		textStore = new TextStore(Options.get('language') || TextStore.detectLocale());
 		document.documentElement.lang = textStore.localeName == 'zh-TW' ? 'zh-Hant-TW' : 'en';
 
-		scaleToViewport();
-		if(!listeningToResize) {
-			listeningToResize = true;
-			window.addEventListener('resize', scaleToViewport);
-		}
-		
 		EventManager.bind('draw', handleDrawRequest);
 		
 		EventManager.bind('pause', setPaused.bind(this, true));
@@ -309,20 +320,35 @@ var Graphics = {
 			title().longLoad(Graphics.getText('LONG_LOAD'), Graphics.getText('NO_SOUND'),
 				window.location + (window.location.search.length > 0 ? '&' : '?') + 'silent');
 		});
-		if(menuBar == null) {
-			menuBar = new MenuBar(document.querySelector('.menuBar'));
-		}
 
 		BoardGraphics.init();
 		WorldGraphics.init({ plan: opts.plan });
-		status = new StatusBar(BoardGraphics.dock(), WorldGraphics.element());
+		Hud.init({ clock: opts.clock, plan: opts.plan });
+		System.init();
+		status = new StatusBar(Hud.keeper(), WorldGraphics.element());
 		notices = new Notices(WorldGraphics.element(), BoardGraphics.el());
 		LootGraphics.init();
 		MagicGraphics.init();
 		if(!opts.silent) {
 			AudioGraphics.init();
 		}
+		layOut();
+		followWindow();
+		// The land comes up from where the title had it, and the sky is cut to size only
+		// once it is there. The page leaves the title right after the game has loaded.
+		EventManager.bind('gameLoaded', function() {
+			landRises = true;
+			setTimeout(function() {
+				WorldGraphics.onceLandRests(function() {
+					landRises = false;
+					layOut();
+				});
+			}, 0);
+		});
 	},
+
+	// Fits everything into the window again
+	layOut: layOut,
 	
 	isReady: function() {
 		return Sprites.isReady() && textStore && textStore.isReady();
@@ -356,14 +382,14 @@ var Graphics = {
 		return WorldGraphics.element();
 	},
 
-	// Adds a part to the menu bar
+	// Adds a part to the menu
 	addToMenu: function(part) {
-		menuBar.add(part);
+		System.addToMenu(part);
 	},
 
-	// Puts the menu bar away, if it is open
+	// Puts the menu away, if it is open
 	closeMenu: function() {
-		menuBar.close();
+		System.closeMenu();
 	},
 	
 	// The sun or moon climbs to the top of the sky at midday, and sinks again towards
@@ -472,9 +498,9 @@ var Graphics = {
 		return BoardGraphics.cellAt(clientX, clientY);
 	},
 
-	// The size of a cell of the board, in pixels
-	tileSize: function() {
-		return BoardGraphics.cellSize();
+	// The size of a cell of the board on the screen
+	tileOnScreen: function() {
+		return cellOnScreen;
 	},
 
 	// Flashes, beams, blasts and loot over the world and the board, and shaking it
@@ -544,15 +570,19 @@ var Graphics = {
 		WorldGraphics.actors().openChest(chest);
 	},
 	
-	// The board's element, which holds the world, the tiles and the interface beside them
+	// The board's element, which holds the world and the tiles
 	board: function() {
 		return BoardGraphics.el();
 	},
 
-	// Where the interface beside the board goes: the board itself, or on a phone held
-	// upright, the dock below it
-	dock: function() {
-		return BoardGraphics.dock();
+	// The layer of the interface, over the game (src/app/graphics/hud.js), and the
+	// panel in it that holds what can be pressed
+	layer: function() {
+		return Hud.layer();
+	},
+
+	actions: function() {
+		return Hud.actions();
 	},
 
 	// The keeper's status: hearts, shield, sword, experience, the ward and tonight's
@@ -567,11 +597,7 @@ var Graphics = {
 	},
 
 	updateExperience: function(xp, toLevel) {
-		status.setExperience(xp, toLevel);
-	},
-
-	numHearts: function() {
-		return status.numHearts();
+		status.setExperience(xp, toLevel, Graphics.getText('TIP_LEVEL', State.level));
 	},
 
 	updateHealth: function(health, maxHealth) {

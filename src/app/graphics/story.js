@@ -46,7 +46,7 @@ export default {
 		if(boxes) {
 			boxes.clear();
 		}
-		boxes = new StoryBoxes(document.getElementById('gameContainer'), {
+		boxes = new StoryBoxes(G().layer(), {
 			tapToContinue: G().getText('TAP_TO_CONTINUE'),
 			msPerCharacter: G().getLocale() == 'zh-TW' ? 150 : 50,
 			hold: function() {

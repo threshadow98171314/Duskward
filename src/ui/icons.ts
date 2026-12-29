@@ -67,9 +67,9 @@ function rules(): IconRule[] {
 	icon('.medal', { sprite: 'medal', frame: 'earned' });
 	move('.medal.locked', { sprite: 'medal', frame: 'locked' });
 
-	// The menu button
-	icon('.menuBtn', { sprite: 'menu' });
-	icon('.menuBtn .nightSprite', { sprite: 'menu', row: NIGHT });
+	// The time of day: the sun, or the moon by night
+	icon('.clockFace', { sprite: 'sun' });
+	move('.night .clockFace', { sprite: 'sun', row: NIGHT });
 
 	// Hearts: an outline (gold for a big heart) by day and by night, and the red inside
 	icon('.heart .mask, .bigheart .mask', { sprite: 'hearts', frame: 'heart' });
@@ -96,17 +96,11 @@ function rules(): IconRule[] {
 	}
 
 	// The spells, and the lasting effects shown beside the magic button
-	list.push({ selector: '.spell, .states > div', sheet: 'spells' });
+	list.push({ selector: '.spellIcon, .states > div', sheet: 'spells' });
 	for (const name of namesOf('spells')) {
 		move('.' + name, { sprite: 'spells', frame: name });
 		move('.night .' + name, { sprite: 'spells', frame: name, row: NIGHT });
 	}
-
-	// The volume sliders
-	icon('.volumeSlider', { sprite: 'volume.music' });
-	icon('.volumeSlider .nightSprite', { sprite: 'volume.music', row: NIGHT });
-	move('.effectsVolume.volumeSlider', { sprite: 'volume.effects' });
-	move('.effectsVolume.volumeSlider .nightSprite', { sprite: 'volume.effects', row: NIGHT });
 
 	return list;
 }

@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TIP_DELAY_MS, Tooltips } from '../src/ui/tooltip.ts';
+import { HOLD_MS, TIP_DELAY_MS, Tooltips } from '../src/ui/tooltip.ts';
 
 function point(target: Element, type: string, x = 10, y = 10, pointerType = 'mouse') {
 	target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType }));
 }
 
-describe('tips under the mouse', () => {
+describe('tips under the mouse, or a finger', () => {
 	let tips: Tooltips;
 	let heart: HTMLElement, sword: HTMLElement, canvas: HTMLElement;
 	const box = () => document.querySelector('.tooltip') as HTMLElement;
@@ -95,10 +95,66 @@ describe('tips under the mouse', () => {
 		expect(text()).toBe('Right');
 	});
 
-	it('comes up only for a mouse', () => {
-		point(heart, 'pointermove', 10, 10, 'touch');
+	it('comes up under a finger held still, and then letting go does nothing else', () => {
+		const pressed: string[] = [];
+		heart.addEventListener('click', () => pressed.push('click'));
+		const touch = (type: string, x = 100, y = 300) => point(heart, type, x, y, 'touch');
+		// Only a tap
+		touch('pointerdown');
+		vi.advanceTimersByTime(HOLD_MS - 1);
+		touch('pointerup');
+		heart.click();
+		vi.advanceTimersByTime(2000);
+		expect([text(), pressed]).toEqual([null, ['click']]);
+
+		Object.defineProperty(box(), 'offsetWidth', { value: 60 });
+		Object.defineProperty(box(), 'offsetHeight', { value: 40 });
+		touch('pointerdown');
+		// A finger is never quite still
+		touch('pointermove', 104, 303);
+		vi.advanceTimersByTime(HOLD_MS);
+		expect(text()).toContain('Health');
+		// Over the finger, in the middle
+		expect([box().style.left, box().style.top]).toEqual(['70px', '226px']);
+		touch('pointerup');
+		const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+		heart.dispatchEvent(menu);
+		expect(menu.defaultPrevented).toBe(true);
+		heart.click();
+		expect(pressed).toEqual(['click']);
+		// It stays to be read, then goes
+		vi.advanceTimersByTime(1500);
+		expect(text()).not.toBeNull();
+		vi.advanceTimersByTime(1000);
+		expect(text()).toBeNull();
+		heart.click();
+		expect(pressed).toEqual(['click', 'click']);
+	});
+
+	it('does not come up under a finger that moves on, or goes to do something else', () => {
+		const touch = (type: string, x: number) => point(heart, type, x, 300, 'touch');
+		touch('pointerdown', 100);
+		touch('pointermove', 130);
 		vi.advanceTimersByTime(2000);
 		expect(text()).toBeNull();
+		touch('pointerdown', 100);
+		touch('pointercancel', 100);
+		vi.advanceTimersByTime(2000);
+		expect(text()).toBeNull();
+		tips.setEnabled(false);
+		touch('pointerdown', 100);
+		vi.advanceTimersByTime(2000);
+		expect(text()).toBeNull();
+	});
+
+	it('finds a part of the page made anew while the mouse rested on it', () => {
+		point(heart, 'pointermove', 100, 50);
+		heart.replaceWith(heart.cloneNode());
+		const under = document.elementFromPoint;
+		document.elementFromPoint = () => document.querySelector('.heart');
+		vi.advanceTimersByTime(TIP_DELAY_MS);
+		document.elementFromPoint = under;
+		expect(text()).toContain('Health');
 	});
 
 	it('keeps inside the window, flipping to the other side of the mouse near an edge', () => {

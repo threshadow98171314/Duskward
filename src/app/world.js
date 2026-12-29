@@ -250,12 +250,14 @@ var World = {
 	},
 
 	// The time of day: whether it is night or dusk, how many moves are left before
-	// it turns, and whether a boss holds back the dawn
+	// it turns, out of how many, and whether a boss holds back the dawn
 	clock: function() {
+		var total = Day.phaseLength(clock, clockLengths());
 		return {
 			night: clock.night,
 			dusk: clock.dusk,
-			left: Math.max(0, Day.phaseLength(clock, clockLengths()) - clock.position),
+			left: Math.max(0, total - clock.position),
+			total: total,
 			held: clock.night && field != null && field.boss != null && !!field.boss.def.holdsNight && field.boss.state != 'dying'
 		};
 	},

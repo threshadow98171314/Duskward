@@ -173,14 +173,14 @@ describe('the achievements as shown', () => {
 
 describe('achievements in the game', () => {
 	const texts = new TextStore('zh-TW');
-	let world: HTMLElement;
+	let layer: HTMLElement;
 
 	beforeEach(() => {
 		vi.useFakeTimers();
 		localStorage.clear();
-		world = document.createElement('div');
+		layer = document.createElement('div');
 		vi.spyOn(Graphics, 'getText').mockImplementation((...args: unknown[]) => texts.get(...args));
-		vi.spyOn(Graphics, 'world').mockReturnValue(world);
+		vi.spyOn(Graphics, 'layer').mockReturnValue(layer);
 		Object.assign(GameState, { dayNumber: 1, level: 1, counts: {}, storyFlags: {}, storySeen: {}, buildings: [] });
 		EventManager.init();
 		Achievements.init();
@@ -199,8 +199,8 @@ describe('achievements in the game', () => {
 		GameState.count('NIGHTS', 1);
 		vi.advanceTimersByTime(0);
 		expect(earned()).toEqual(['firstNight']);
-		expect(world.querySelector('.achievementHeading')?.textContent).toBe('成就達成');
-		expect(world.querySelector('.achievementName')?.textContent).toBe('第一夜');
+		expect(layer.querySelector('.achievementHeading')?.textContent).toBe('成就達成');
+		expect(layer.querySelector('.achievementName')?.textContent).toBe('第一夜');
 	});
 
 	it('are found in an older save as it loads, and come up together', () => {
@@ -212,8 +212,8 @@ describe('achievements in the game', () => {
 		EventManager.trigger('gameLoaded');
 		vi.advanceTimersByTime(0);
 		expect(earned().sort()).toEqual(['castle', 'eclipse', 'endingValley', 'firstNight']);
-		expect(world.querySelector('.achievementHeading')?.textContent).toBe('達成 4 個成就');
-		expect(world.querySelector('.achievementName')?.textContent).toBe('第一夜、城堡、奪回太陽…');
+		expect(layer.querySelector('.achievementHeading')?.textContent).toBe('達成 4 個成就');
+		expect(layer.querySelector('.achievementName')?.textContent).toBe('第一夜、城堡、奪回太陽…');
 	});
 
 	it('count a night unscathed once the keeper loses no health and fells a few monsters', () => {

@@ -1,0 +1,1976 @@
+/** Where everything is in the window, and how the interface around the game looks **/
+
+/* The layout pass (src/app/graphics/graphics.js, with src/ui/fit.ts) writes on the
+   page how large the game, the interface and the title are shown, and where the board
+   is, in the page's own pixels; and it marks the body as wide (the panels are at the
+   board's sides) or tall (they are below it), roomy (a record fits beside the board)
+   and short (there is little room beside the board). Until then, these stand in. */
+:root {
+	--scale: 1;
+	--hud: 1;
+	--title: 1;
+	--page-width: 100vw;
+	--page-height: 100vh;
+	--board-left: calc(50vw - 244px);
+	--board-top: 240px;
+	--board-width: 488px;
+	--board-height: 488px;
+	--panel: 264px;
+	--horizon: 84vh;
+}
+
+/* The interface is paper by day, and dark by night */
+body {
+	--paper: rgba(255, 250, 240, 0.9);
+	--paper-line: rgba(59, 42, 63, 0.7);
+	--paper-soft: rgba(59, 42, 63, 0.13);
+	--ink: #3b2a3f;
+	--ink-soft: #7a6176;
+	--accent: #a94a1f;
+	--picked: #f3d9a6;
+}
+
+body.night {
+	--paper: rgba(30, 23, 52, 0.9);
+	--paper-line: rgba(233, 220, 196, 0.55);
+	--paper-soft: rgba(233, 220, 196, 0.16);
+	--ink: #f6e9cf;
+	--ink-soft: #bcabcb;
+	--accent: #ffd27a;
+	--picked: #5a3d6b;
+}
+
+html,
+body {
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+/* The colour of the deepest earth, behind everything */
+body {
+	background-color: #714b40;
+	color: #3b2a3f;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	transition: background-color 1400ms linear;
+}
+
+body.night {
+	background-color: #19142b;
+}
+
+/* Only while the game is made (nodeploy) */
+#test {
+	position: fixed;
+	z-index: 1000;
+	left: 10px;
+	top: 10px;
+	width: 10px;
+	height: 10px;
+	border: 1px solid black;
+	background-color: red;
+}
+
+#debug {
+	position: fixed;
+	z-index: 1000;
+	left: 40px;
+	top: 6px;
+}
+
+/** The game: everything in it is laid out in its own pixels, and shown at --scale **/
+
+#gameContainer {
+	position: fixed;
+	z-index: 1;
+	left: 0;
+	top: 0;
+	width: calc(var(--page-width) / var(--scale));
+	height: calc(var(--page-height) / var(--scale));
+	overflow: hidden;
+	transform-origin: 0 0;
+	transform: scale(var(--scale));
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.gameBoard {
+	position: absolute;
+	left: calc(var(--board-left) / var(--scale));
+	top: calc(var(--board-top) / var(--scale));
+	box-shadow: 0 0 0 4px rgba(59, 42, 63, 0.22), 0 10px 26px rgba(24, 10, 22, 0.4);
+}
+
+/* The land behind the board: the sky (src/render/sky.ts), and the earth below it
+   (src/render/ground.ts). It is measured from the top left of the world, whose foot is
+   the board's top, and each canvas reaches to the edges of the window. Behind the
+   title it lies lower, with its horizon at --horizon, and comes up as a game starts. */
+.panorama {
+	position: absolute;
+	left: calc(var(--board-left) / var(--scale) + 2px);
+	top: calc(var(--board-top) / var(--scale) - 160px);
+	width: calc(var(--board-width) / var(--scale) - 4px);
+	height: 0;
+	transition: transform 1200ms ease-in-out;
+}
+
+.titleScreen .panorama {
+	transform: translateY(calc((var(--horizon) - var(--board-top)) / var(--scale)));
+}
+
+.skyCanvas {
+	position: absolute;
+	left: 0;
+	top: 0;
+}
+
+.ground {
+	position: absolute;
+	top: 160px;
+	left: 50%;
+	transform: translateX(-50%);
+	image-rendering: pixelated;
+}
+
+.nightGround {
+	opacity: 0;
+	transition: opacity 1400ms linear;
+}
+
+.night .nightGround {
+	opacity: 1;
+}
+
+.bigExplosion .nightGround {
+	opacity: 0;
+}
+
+/* What is gathered flies off the board over everything (src/ui/flights.ts) */
+.flights {
+	position: fixed;
+	z-index: 120;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	transform-origin: 0 0;
+	transform: translate(var(--board-left), var(--board-top)) scale(var(--scale));
+	pointer-events: none;
+}
+
+/** The interface: a layer over the game (src/app/graphics/hud.js), shown at --hud.
+    Only what is in it can be pressed, not the layer itself. **/
+
+#hud {
+	position: fixed;
+	z-index: 110;
+	left: 0;
+	top: 0;
+	width: calc(var(--page-width) / var(--hud));
+	height: calc(var(--page-height) / var(--hud));
+	transform-origin: 0 0;
+	transform: scale(var(--hud));
+	pointer-events: none;
+	touch-action: manipulation;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+#hud > *,
+.keeperPanel > *,
+.actionPanel > * {
+	pointer-events: auto;
+}
+
+#hud textarea {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/** The dock **/
+
+#hud > .dock {
+	position: absolute;
+	pointer-events: none;
+	box-sizing: border-box;
+	transition: opacity 600ms linear;
+}
+
+.titleScreen .dock,
+.bigExplosion .dock {
+	visibility: hidden;
+	opacity: 0;
+}
+
+/* While the keeper is asked something, only the answer can be pressed */
+#hud:has(> .duskChoice:not(.hidden)) > .dock * {
+	pointer-events: none;
+}
+
+.clockCard,
+.xpBar,
+.statusContainer,
+.nextCard,
+.duskSkills,
+.magic,
+.inventory {
+	box-sizing: border-box;
+	border: 2px solid var(--paper-line);
+	border-radius: 8px;
+	background-color: var(--paper);
+	color: var(--ink);
+	transition: background-color 1400ms linear, border-color 1400ms linear, color 1400ms linear, opacity 300ms linear;
+}
+
+/* In a wide window: the keeper's panel at the left of the board, what can be pressed
+   at its right, from the ground down */
+.wide .dock {
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.keeperPanel,
+.actionPanel {
+	--panel-top: calc(var(--board-top) / var(--hud) + 14px);
+}
+
+.wide .keeperPanel,
+.wide .actionPanel {
+	position: absolute;
+	top: var(--panel-top);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: var(--panel);
+	max-height: calc(var(--page-height) / var(--hud) - var(--panel-top) - 6px);
+}
+
+.wide .keeperPanel {
+	right: calc((var(--page-width) - var(--board-left)) / var(--hud) + 14px);
+}
+
+.wide .actionPanel {
+	left: calc((var(--board-left) + var(--board-width)) / var(--hud) + 14px);
+}
+
+/* A short window, such as a phone held sideways, has more room beside the sky */
+.short .keeperPanel {
+	--panel-top: 8px;
+}
+
+.short .actionPanel {
+	--panel-top: 60px;
+}
+
+/* In a tall window: in rows below the board */
+.tall .dock {
+	--dock-top: calc((var(--board-top) + var(--board-height)) / var(--hud) + 8px);
+	left: 8px;
+	right: 8px;
+	top: var(--dock-top);
+	padding-bottom: 6px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.tall .keeperPanel {
+	display: contents;
+}
+
+/* The time of day (src/ui/clock.ts) */
+.clockCard {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 10px;
+	padding: 7px 12px 9px;
+}
+
+.clockWords {
+	min-width: 0;
+}
+
+.clockFace {
+	width: 30px;
+	height: 30px;
+	background-repeat: no-repeat;
+	image-rendering: pixelated;
+}
+
+.clockDay {
+	font-size: 13px;
+	line-height: 1.3;
+	color: var(--ink-soft);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.clockName {
+	font-size: 17px;
+	font-weight: bold;
+	line-height: 1.25;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.clockLeft {
+	font-size: 14px;
+	white-space: nowrap;
+}
+
+.clockLeft b {
+	margin-right: 4px;
+	font-size: 28px;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+}
+
+.clockBar {
+	grid-column: 1 / -1;
+	display: flex;
+	gap: 2px;
+	height: 7px;
+	margin-top: 7px;
+}
+
+.clockBar i {
+	flex: 1;
+	border-radius: 1px;
+	background-color: #eba63a;
+	transition: opacity 300ms linear, background-color 300ms linear;
+}
+
+.clockBar i.duskMark {
+	background-color: #c8607a;
+}
+
+.clockBar i.spent {
+	opacity: 0.2;
+}
+
+.clockCard.night .clockBar i {
+	background-color: #9d92e0;
+}
+
+.clockCard.dusk {
+	border-color: #c8607a;
+}
+
+.clockCard.dusk .clockName,
+.clockCard.dusk .clockLeft b {
+	color: #b03c5c;
+}
+
+/* The Eclipse holds back the dawn: the night's marks do not go out */
+.clockCard.held .clockBar i {
+	background-color: #8a3f5e;
+	opacity: 1;
+	animation: powerPulse 1.6s ease-in-out infinite;
+}
+
+/* The level, and how far the next one is */
+.xpBar {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: baseline;
+	gap: 5px 8px;
+	padding: 6px 12px 9px;
+}
+
+.xpBar:before {
+	content: attr(data-level);
+	font-size: 15px;
+	font-weight: bold;
+}
+
+.xpBar:after {
+	content: attr(data-value);
+	order: 1;
+	font-size: 12px;
+	text-align: right;
+	color: var(--ink-soft);
+}
+
+.xpTrack {
+	order: 2;
+	grid-column: 1 / -1;
+	height: 8px;
+	border-radius: 4px;
+	background-color: var(--paper-soft);
+	overflow: hidden;
+}
+
+.xpTrack .fill {
+	width: 0;
+	height: 100%;
+	background: linear-gradient(to right, #c07a34, #f2c35c);
+	transition: width 300ms linear;
+}
+
+/* The keeper: a row of hearts, or two, then the shield, the sword and the ward, each
+   with its number, and tonight's omen and blessing */
+.statusContainer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 10px;
+	padding: 8px 10px;
+}
+
+.hearts {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	width: 100%;
+}
+
+.hearts:after {
+	content: attr(data-value);
+	margin-left: 6px;
+	font-size: 13px;
+	color: var(--ink-soft);
+	white-space: nowrap;
+}
+
+.heart .mask,
+.bigheart .mask {
+	width: 30px;
+}
+
+.shield,
+.sword {
+	position: relative;
+	width: 30px;
+	height: 30px;
+	margin-right: 24px;
+	background-repeat: no-repeat;
+	transition: opacity 300ms linear;
+}
+
+.shield:after,
+.sword:after,
+.ward:after {
+	content: attr(data-value);
+	position: absolute;
+	left: 34px;
+	top: 0;
+	font-size: 15px;
+	font-weight: bold;
+	line-height: 30px;
+}
+
+.statusContainer .ward {
+	position: relative;
+	width: 26px;
+	height: 26px;
+	margin: 0 28px 0 0;
+	border: 2px solid #e2a65a;
+	border-radius: 50%;
+	background-color: rgba(255, 236, 160, 0.2);
+	transition: opacity 300ms linear;
+}
+
+.statusContainer .ward:after {
+	line-height: 26px;
+}
+
+.statusContainer .ward.hidden {
+	display: none;
+}
+
+.statusContainer .ward .fill {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 100%;
+	border-radius: 13px;
+	background: linear-gradient(to top, #f29a3a, #ffe9a0);
+	transition: height 300ms linear;
+}
+
+.blessingBadge {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 4px 8px;
+	border-radius: 5px;
+	background-color: var(--paper-soft);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.badgeBlessing {
+	color: var(--accent);
+}
+
+/* The building raised next (src/ui/next.ts) */
+.nextCard {
+	position: relative;
+	padding: 6px 12px 9px;
+}
+
+.nextCard.hidden {
+	display: none;
+}
+
+.nextCard.choosable {
+	cursor: pointer;
+}
+
+.nextHeading {
+	font-size: 12px;
+	color: var(--ink-soft);
+}
+
+.nextName {
+	font-size: 17px;
+	font-weight: bold;
+	line-height: 1.3;
+}
+
+.nextName .star {
+	position: static;
+	display: inline-block;
+	margin-right: 4px;
+	vertical-align: -1px;
+}
+
+.night .nextName .star {
+	opacity: 1;
+}
+
+.nextBars {
+	display: grid;
+	grid-template-columns: auto auto 1fr auto;
+	align-items: center;
+	gap: 4px 6px;
+	margin-top: 5px;
+	font-size: 13px;
+}
+
+.nextBar {
+	display: contents;
+}
+
+.swatch {
+	width: 10px;
+	height: 10px;
+	border: 1px solid var(--ink);
+	background-color: var(--kind);
+}
+
+.nextTrack {
+	display: flex;
+	height: 8px;
+	border-radius: 4px;
+	background-color: var(--paper-soft);
+	overflow: hidden;
+}
+
+.nextTrack i {
+	background-color: var(--kind);
+	transition: width 300ms linear;
+}
+
+.nextTrack .waits {
+	opacity: 0.45;
+}
+
+.nextBar.grain { --kind: #c98b3a; }
+.nextBar.wood { --kind: #7c5840; }
+.nextBar.stone { --kind: #8c8c8c; }
+.nextBar.clay { --kind: #c65645; }
+.nextBar.cloth { --kind: #d6b964; }
+.nextBar.mana { --kind: #d44fbc; }
+.nextBar.lantern { --kind: #f2a03a; }
+
+/* Asking for another building, across from the heading */
+.nextAction {
+	position: absolute;
+	top: 6px;
+	right: 12px;
+	font-size: 12px;
+	color: var(--accent);
+}
+
+.nextCard.choosable:hover {
+	border-color: #e2862f;
+}
+
+/* The dusk skills, under the Afterglow gauge */
+.duskSkills {
+	padding: 9px 10px;
+}
+
+.duskSkills.hidden {
+	opacity: 0;
+}
+
+.duskGauge {
+	height: 9px;
+	margin-bottom: 8px;
+	border-radius: 5px;
+	background-color: var(--paper-soft);
+	overflow: hidden;
+}
+
+.duskGauge .fill {
+	width: 0;
+	height: 100%;
+	background: linear-gradient(to right, #7c5696, #f29a3a 60%, #ffe9a0);
+	transition: width 400ms ease-out;
+}
+
+.duskSkills.ready .duskGauge {
+	box-shadow: 0 0 8px 2px rgba(255, 210, 92, 0.8);
+}
+
+.skillList {
+	display: flex;
+	gap: 6px;
+}
+
+.skill {
+	flex: 1 1 0;
+	padding: 9px 2px;
+	border: 2px solid;
+	border-radius: 6px;
+	font-size: 13px;
+	line-height: 1.2;
+	text-align: center;
+	opacity: 0.45;
+	transition: opacity 300ms linear, background-color 300ms linear;
+}
+
+.duskSkills.ready .skill {
+	opacity: 1;
+	cursor: pointer;
+	background-color: #ffe9a0;
+	animation: powerPulse 1.6s ease-in-out infinite;
+}
+
+.night .duskSkills.ready .skill {
+	background-color: #6b4882;
+}
+
+/* Magic: the button fills up with mana, and opens the list of spells */
+.magic {
+	position: relative;
+	z-index: 2;
+	min-height: 60px;
+	padding: 6px 10px 6px 64px;
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+}
+
+.magic:hover {
+	border-color: #e2862f;
+}
+
+.magic:after {
+	content: attr(data-label);
+	font-size: 14px;
+}
+
+.magic .button {
+	position: absolute;
+	left: 8px;
+	bottom: 6px;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	border: 2px solid;
+	border-radius: 22px;
+	cursor: pointer;
+}
+
+.magic .button:after {
+	left: 0;
+	top: 0;
+	image-rendering: pixelated;
+	background-size: 20px;
+	background-position: 50%;
+}
+
+/* The spells, over the button, or under it where there is no room: what each is
+   called, and what it does */
+.spells {
+	position: absolute;
+	left: -2px;
+	right: -2px;
+	bottom: calc(100% + 8px);
+	box-sizing: border-box;
+	display: grid;
+	gap: 6px;
+	padding: 8px;
+	border: 2px solid #e2a65a;
+	border-radius: 8px;
+	background-color: var(--menu-paper);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+	cursor: default;
+	opacity: 0;
+	transform: translateY(6px);
+	transition: opacity 180ms linear, transform 180ms ease-out;
+}
+
+.spells.under {
+	top: calc(100% + 8px);
+	bottom: auto;
+}
+
+.magic.open .spells {
+	opacity: 1;
+	transform: none;
+}
+
+.spellHint {
+	padding: 0 2px;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--ink-soft);
+}
+
+.spells.waiting .spellHint {
+	color: var(--accent);
+}
+
+.spell {
+	display: grid;
+	grid-template-columns: 40px 1fr;
+	align-items: center;
+	gap: 0 10px;
+	padding: 5px 8px;
+	border: 2px solid;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 200ms linear;
+}
+
+.spell:hover {
+	background-color: var(--picked);
+}
+
+.spells.waiting .spell {
+	opacity: 0.55;
+	cursor: default;
+	background: none;
+}
+
+.spellIcon {
+	grid-row: 1 / 3;
+	width: 40px;
+	height: 40px;
+}
+
+.spellName {
+	align-self: end;
+	font-size: 15px;
+	font-weight: bold;
+	line-height: 1.3;
+}
+
+.spellText {
+	align-self: start;
+	font-size: 12px;
+	line-height: 1.35;
+	color: var(--ink-soft);
+}
+
+.short .spells {
+	left: auto;
+	width: 450px;
+	grid-template-columns: 1fr 1fr;
+}
+
+.short .spellHint {
+	grid-column: 1 / -1;
+}
+
+.tall .spells {
+	left: 0;
+	right: auto;
+	width: min(calc(var(--page-width) / var(--hud) - 16px), 380px);
+}
+
+/* Lasting effects, over the corner of the magic they came from */
+.states {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.states:empty {
+	display: none;
+}
+
+.states > div {
+	width: 40px;
+	height: 40px;
+}
+
+/* The items: by day they wait for the night, but the Dawn Heart answers */
+.inventory {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+	padding: 8px;
+}
+
+.inventory .button {
+	position: relative;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 42px;
+	padding: 2px 6px 12px 40px;
+	border: 2px solid;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: opacity 300ms linear, border-color 1400ms linear, background-color 200ms linear;
+}
+
+.inventory .button:after {
+	content: attr(data-name);
+	font-size: 13px;
+	line-height: 1.2;
+}
+
+body:not(.night) .inventory .button:not(.dawnHeart),
+.inventory .button.charge_0 {
+	opacity: 0.45;
+	cursor: default;
+}
+
+.night .inventory .button:not(.charge_0):hover {
+	background-color: var(--paper-soft);
+}
+
+.inventory .button > div {
+	position: absolute;
+	box-sizing: border-box;
+	bottom: 4px;
+	width: 7px;
+	height: 7px;
+	border: 1px solid;
+	border-radius: 50%;
+}
+
+.inventory .button > div:nth-child(1) {
+	left: 5px;
+	bottom: 5px;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: 0;
+	background-repeat: no-repeat;
+}
+
+.inventory .button > div:nth-child(2) { left: 41px; }
+.inventory .button > div:nth-child(3) { left: 51px; }
+.inventory .button > div:nth-child(4) { left: 61px; }
+
+.inventory .button.charge_1 > div:nth-child(2),
+.inventory .button.charge_2 > div:nth-child(2),
+.inventory .button.charge_3 > div:nth-child(2),
+.inventory .button.charge_2 > div:nth-child(3),
+.inventory .button.charge_3 > div:nth-child(3),
+.inventory .button.charge_3 > div:nth-child(4) {
+	background-color: currentcolor;
+}
+
+/* In a short window the items stand in one row, without their names */
+.short .inventory {
+	display: flex;
+	gap: 4px;
+	padding: 6px;
+}
+
+.short .inventory .button {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: 56px;
+	height: 44px;
+	padding: 0;
+}
+
+.short .inventory .button:after,
+.tall .inventory .button:after {
+	display: none;
+}
+
+.short .inventory .button > div,
+.tall .inventory .button > div {
+	bottom: 2px;
+	width: 6px;
+	height: 6px;
+}
+
+.short .inventory .button > div:nth-child(1),
+.tall .inventory .button > div:nth-child(1) {
+	left: calc(50% - 14px);
+	bottom: 9px;
+	width: 28px;
+	height: 28px;
+}
+
+.short .inventory .button > div:nth-child(2),
+.tall .inventory .button > div:nth-child(2) { left: calc(50% - 11px); }
+.short .inventory .button > div:nth-child(3),
+.tall .inventory .button > div:nth-child(3) { left: calc(50% - 3px); }
+.short .inventory .button > div:nth-child(4),
+.tall .inventory .button > div:nth-child(4) { left: calc(50% + 5px); }
+.short .inventory .button.large > div:nth-child(2),
+.tall .inventory .button.large > div:nth-child(2) { left: calc(50% - 3px); }
+
+/** The dock of a tall window: three rows, the same however much the keeper has, so that
+    the board keeps its place: the keeper's status, what can be pressed, and the time of
+    day and the level beside the buttons for pausing and for the menu **/
+
+.tall .statusContainer {
+	order: 1;
+	flex: 1 1 100%;
+	flex-wrap: nowrap;
+	gap: 6px;
+	padding: 3px 8px;
+	min-width: 0;
+}
+
+.tall .hearts {
+	flex: 1 1 auto;
+	flex-wrap: nowrap;
+	width: auto;
+	min-width: 0;
+}
+
+/* Where there are many hearts, they overlap */
+.tall .heart,
+.tall .bigheart {
+	flex: 0 1 30px;
+	min-width: 6px;
+}
+
+.tall .shield,
+.tall .sword {
+	flex: none;
+	margin-right: 16px;
+}
+
+.tall .statusContainer .ward {
+	flex: none;
+	margin-right: 18px;
+}
+
+.tall .shield:after,
+.tall .sword:after,
+.tall .ward:after {
+	left: 32px;
+	font-size: 14px;
+}
+
+.tall .statusContainer .ward:after {
+	left: 28px;
+}
+
+/* Over the village, in the story's place: the building raised next by day, and
+   tonight's omen and blessing by night */
+.tall .nextCard,
+.tall .blessingBadge {
+	position: absolute;
+	left: 0;
+	right: 0;
+	width: auto;
+	top: calc(8px - var(--dock-top));
+}
+
+.tall .blessingBadge {
+	border: 2px solid var(--paper-line);
+	background-color: var(--paper);
+	text-align: center;
+}
+
+.tall .nextCard {
+	display: grid;
+	grid-template-columns: minmax(118px, auto) 1fr;
+	align-items: center;
+	gap: 0 12px;
+	padding: 4px 10px 5px;
+}
+
+.tall .nextCard.hidden {
+	display: none;
+}
+
+.tall .nextHeading,
+.tall .nextAction {
+	grid-area: 1 / 1;
+	font-size: 11px;
+}
+
+.tall .nextAction {
+	position: static;
+	justify-self: end;
+}
+
+.tall .nextName {
+	grid-area: 2 / 1;
+	font-size: 15px;
+}
+
+.tall .nextBars {
+	grid-area: 1 / 2 / 3;
+	margin: 0;
+	font-size: 12px;
+	gap: 1px 6px;
+}
+
+/* Magic, the items and the dusk skills side by side; where there are many items, they
+   grow narrower */
+.tall .actionPanel {
+	order: 2;
+	flex: 1 1 100%;
+	display: flex;
+	gap: 4px;
+	min-width: 0;
+}
+
+.tall .magic {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.tall .magic:after {
+	display: none;
+}
+
+.tall .magic .button {
+	left: 0;
+	bottom: 0;
+}
+
+.tall .inventory {
+	order: 1;
+	flex: 0 1 auto;
+	display: flex;
+	gap: 4px;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+
+.tall .inventory .button {
+	flex: 0 1 44px;
+	min-width: 0;
+	width: 44px;
+	height: 44px;
+	min-height: 0;
+	padding: 0;
+	background-color: var(--paper);
+}
+
+.tall .states {
+	order: 2;
+	flex: none;
+	flex-wrap: nowrap;
+}
+
+/* The gauge fills up behind the skills themselves */
+.tall .duskSkills {
+	order: 3;
+	position: relative;
+	flex: none;
+	height: 44px;
+	margin-left: auto;
+	padding: 0;
+	overflow: hidden;
+}
+
+.tall .duskSkills.ready {
+	border-color: #e2862f;
+	box-shadow: 0 0 8px 2px rgba(255, 210, 92, 0.8);
+}
+
+.tall .duskGauge {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	border-radius: 0;
+	background: none;
+	opacity: 0.55;
+}
+
+.tall .duskSkills.ready .duskGauge {
+	opacity: 0;
+}
+
+.tall .skillList {
+	position: relative;
+	height: 100%;
+	gap: 0;
+}
+
+.tall .skill {
+	display: grid;
+	place-items: center;
+	min-width: 38px;
+	padding: 0 6px;
+	border: 0;
+	border-radius: 0;
+	opacity: 0.6;
+	white-space: nowrap;
+}
+
+.tall .skill + .skill {
+	border-left: 1px solid var(--paper-line);
+}
+
+.tall .clockCard {
+	order: 3;
+	flex: 1 1 0;
+	min-width: 0;
+	height: 44px;
+	box-sizing: border-box;
+	column-gap: 6px;
+	padding: 1px 8px 3px;
+}
+
+.tall .clockFace {
+	margin: -3px;
+	transform: scale(0.8);
+}
+
+.tall .clockDay {
+	font-size: 11px;
+	line-height: 1.2;
+}
+
+.tall .clockName {
+	font-size: 14px;
+	line-height: 1.15;
+}
+
+.tall .clockLeft {
+	font-size: 12px;
+}
+
+.tall .clockLeft b {
+	font-size: 22px;
+}
+
+.tall .clockBar {
+	height: 4px;
+	margin-top: 2px;
+}
+
+.tall .xpBar {
+	order: 4;
+	flex: none;
+	align-content: center;
+	height: 44px;
+	box-sizing: border-box;
+	margin-right: 100px;
+	padding: 0 7px;
+}
+
+.tall .xpBar:before {
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.tall .xpBar:after {
+	display: none;
+}
+
+.tall .xpTrack {
+	height: 5px;
+}
+
+/** The buttons at the corner of the window, and the screen that says the game is paused **/
+
+.systemButtons {
+	position: absolute;
+	z-index: 35;
+	top: 8px;
+	right: 10px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.tall .systemButtons {
+	top: auto;
+	right: 8px;
+	bottom: 6px;
+}
+
+.iconButton {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	box-sizing: border-box;
+	padding: 0;
+	border: 2px solid var(--paper-line);
+	border-radius: 8px;
+	background-color: var(--paper);
+	color: var(--ink);
+	font: inherit;
+	cursor: pointer;
+	transition: background-color 1400ms linear, border-color 1400ms linear, color 1400ms linear;
+}
+
+.iconButton[hidden] {
+	display: none;
+}
+
+.iconButton:hover {
+	border-color: #e2862f;
+}
+
+.iconButton:focus-visible {
+	outline: 3px solid #e2862f;
+	outline-offset: 2px;
+}
+
+.pixelIcon {
+	display: block;
+	width: 24px;
+	height: 24px;
+	fill: currentcolor;
+}
+
+/* The game cannot be paused before it starts; and a phone has the full screen in its menu */
+.titleScreen .pauseButton,
+.titleScreen .menuButton,
+.bigExplosion .systemButtons,
+body.tall:not(.titleScreen) .fullscreenButton {
+	display: none;
+}
+
+.titleScreen .systemButtons {
+	top: 8px;
+	bottom: auto;
+}
+
+.saveSpinner {
+	position: relative;
+	width: 32px;
+	height: 32px;
+	opacity: 0;
+	transition: opacity 200ms linear;
+	pointer-events: none;
+}
+
+.pauseScreen {
+	position: absolute;
+	z-index: 60;
+	inset: 0;
+	display: none;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background-color: rgba(20, 12, 28, 0.62);
+	color: #fff2d8;
+	cursor: pointer;
+}
+
+.paused .pauseScreen {
+	display: flex;
+}
+
+.pauseScreen .pixelIcon {
+	width: 72px;
+	height: 72px;
+}
+
+.pauseTitle {
+	font-size: 30px;
+	font-weight: bold;
+	letter-spacing: 4px;
+}
+
+.pauseHint {
+	font-size: 16px;
+	opacity: 0.85;
+}
+
+/** The menu (src/ui/menu.ts) **/
+
+.menuShade {
+	position: absolute;
+	z-index: 30;
+	inset: 0;
+	display: none;
+	background-color: rgba(20, 12, 28, 0.28);
+}
+
+.menuShade.open {
+	display: block;
+}
+
+.menuPanel {
+	position: absolute;
+	z-index: 34;
+	top: 60px;
+	right: 10px;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 348px;
+	max-width: calc(100% - 20px);
+	max-height: calc(100% - 70px);
+	border: 2px solid var(--paper-line);
+	border-radius: 10px;
+	background-color: var(--paper);
+	background-color: color-mix(in srgb, var(--paper) 30%, var(--menu-paper) 70%);
+	color: var(--ink);
+	box-shadow: 0 8px 28px rgba(20, 10, 24, 0.45);
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(-10px);
+	transition: opacity 160ms linear, transform 160ms ease-out, visibility 0s 160ms;
+}
+
+body { --menu-paper: #fdf6e8; }
+body.night { --menu-paper: #221a3c; }
+
+.menuPanel.open {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition: opacity 160ms linear, transform 160ms ease-out;
+}
+
+.tall .menuPanel {
+	top: auto;
+	bottom: 54px;
+	right: 8px;
+}
+
+.menuTop {
+	display: flex;
+	align-items: center;
+	padding: 8px 8px 8px 16px;
+	border-bottom: 2px solid var(--paper-soft);
+}
+
+.menuTitle {
+	flex: 1;
+	font-size: 19px;
+	font-weight: bold;
+}
+
+.menuClose {
+	width: 38px;
+	height: 38px;
+	border-color: transparent;
+	background: none;
+}
+
+.menuParts {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 12px 16px 16px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.submenu {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.submenu[data-heading]:before {
+	content: attr(data-heading);
+	display: block;
+	margin-bottom: 6px;
+	font-size: 13px;
+	color: var(--ink-soft);
+}
+
+.submenu[hidden] {
+	display: none;
+}
+
+.menuParts ul.submenu {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.menuParts ul.submenu:before {
+	width: 100%;
+	margin-bottom: 0;
+}
+
+.submenu li {
+	flex: 1 1 auto;
+	box-sizing: border-box;
+	min-height: 40px;
+	padding: 7px 10px;
+	border: 2px solid var(--paper-line);
+	border-radius: 6px;
+	font-size: 15px;
+	line-height: 1.45;
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 160ms linear, border-color 160ms linear;
+}
+
+.submenu li:hover {
+	border-color: #e2862f;
+	background-color: var(--paper-soft);
+}
+
+.submenu li.selected {
+	background-color: var(--picked);
+	border-color: var(--ink);
+	font-weight: bold;
+	cursor: default;
+}
+
+.recordsMenu { order: 1; }
+.volumeControls { order: 2; }
+.difficulty { order: 3; }
+.language { order: 4; }
+.settingsMenu { order: 5; }
+.screenMenu { order: 6; }
+.homeMenu { order: 7; }
+
+.menuNote,
+.homeAsk {
+	width: 100%;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-soft);
+}
+
+.homeAsk {
+	color: var(--accent);
+}
+
+/* The volume sliders */
+.volumeSlider {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	height: 36px;
+	font-size: 15px;
+	cursor: pointer;
+}
+
+.volumeName {
+	flex: none;
+	min-width: 2.2em;
+}
+
+.volumeLevel {
+	flex: none;
+	width: 3em;
+	font-size: 13px;
+	color: var(--ink-soft);
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.volumeInput {
+	flex: 1;
+	min-width: 0;
+	height: 32px;
+	margin: 0;
+	background: none;
+	cursor: pointer;
+	-webkit-appearance: none;
+	appearance: none;
+	touch-action: none;
+}
+
+.volumeInput::-webkit-slider-runnable-track {
+	height: 8px;
+	border-radius: 4px;
+	background: linear-gradient(to right, #e2a65a var(--level, 0%), var(--paper-soft) var(--level, 0%));
+	box-shadow: inset 0 0 0 1px var(--paper-line);
+}
+
+.volumeInput::-moz-range-track {
+	height: 8px;
+	border-radius: 4px;
+	background: linear-gradient(to right, #e2a65a var(--level, 0%), var(--paper-soft) var(--level, 0%));
+	box-shadow: inset 0 0 0 1px var(--paper-line);
+}
+
+.volumeInput::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	box-sizing: border-box;
+	width: 20px;
+	height: 26px;
+	margin-top: -9px;
+	border: 2px solid var(--ink);
+	border-radius: 6px;
+	background: var(--menu-paper);
+}
+
+.volumeInput::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 20px;
+	height: 26px;
+	border: 2px solid var(--ink);
+	border-radius: 6px;
+	background: var(--menu-paper);
+}
+
+/** The story's boxes, at the top of the window over the sky (src/ui/story.ts) **/
+
+.wide .journal {
+	left: 50%;
+	top: 8px;
+	box-sizing: border-box;
+	width: 640px;
+	max-width: calc(100% - 340px);
+	transform: translateX(-50%);
+}
+
+.tall .journal {
+	left: 8px;
+	right: 8px;
+	top: 8px;
+}
+
+.storyIntro {
+	z-index: 50;
+}
+
+/** The words that come up as something is earned: below the buttons, or at the top **/
+
+.achievementToast {
+	top: 60px;
+	right: 10px;
+}
+
+.tall .achievementToast {
+	top: 8px;
+	right: 8px;
+}
+
+/** What scrolls in the interface has a thin bar in the interface's own colours **/
+
+#hud * {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(226, 166, 90, 0.6) transparent;
+}
+
+/** The records: beside the board, or over it where there is no room beside it, below
+    the ground either way, so that the village stays in sight **/
+
+.records {
+	left: calc(var(--board-left) / var(--hud));
+	top: calc(var(--board-top) / var(--hud));
+	width: calc(var(--board-width) / var(--hud));
+	height: calc(var(--board-height) / var(--hud));
+}
+
+.roomy .records {
+	left: calc((var(--board-left) + var(--board-width)) / var(--hud) + 14px);
+	top: calc(var(--board-top) / var(--hud) + 8px);
+	width: calc((var(--page-width) - var(--board-left) - var(--board-width)) / var(--hud) - 28px);
+	max-width: 440px;
+	height: auto;
+	max-height: calc((var(--page-height) - var(--board-top)) / var(--hud) - 18px);
+}
+
+/** The choices that hold the game: from the ground down, over the board and as wide as
+    their cards need **/
+
+.duskChoice {
+	left: 50%;
+	top: calc(var(--board-top) / var(--hud) + 6px);
+	width: 760px;
+	max-width: calc(100% - 16px);
+	max-height: calc((var(--page-height) - var(--board-top)) / var(--hud) - 14px);
+	transform: translateX(-50%);
+}
+
+/* The tutorial points at nothing meanwhile */
+body:has(.duskChoice:not(.hidden)) .coachRing {
+	visibility: hidden;
+}
+
+/* With room beside the board, no wider than the board: the keeper's hearts and the
+   materials stay in sight while the player chooses */
+.roomy .duskChoice {
+	width: calc(var(--board-width) / var(--hud) + 20px);
+	min-width: 480px;
+}
+
+.short .duskChoice {
+	padding: 8px 14px;
+}
+
+.short .choiceOmen {
+	margin: 0 0 8px;
+	padding: 5px 10px;
+}
+
+/* The vows and the result of today's challenge are in the middle of the window */
+.duskChoice.centered {
+	top: 50%;
+	width: 480px;
+	max-height: calc(100% - 24px);
+	transform: translate(-50%, -50%);
+}
+
+.tall .duskChoice {
+	padding: 12px;
+}
+
+.tall .choiceCard {
+	padding: 8px 6px;
+}
+
+/** The title (src/ui/title.ts), over the land at dusk, shown at --title **/
+
+.titleScreen {
+	background: linear-gradient(to bottom, #6b4a8c, #c8607a 45%, #f29a3a 80%, #714b40 84%);
+}
+
+#loadingScreen {
+	position: fixed;
+	z-index: 100;
+	left: 0;
+	top: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: calc(var(--page-width) / var(--title));
+	height: calc(var(--page-height) / var(--title));
+	padding: 12px;
+	transform-origin: 0 0;
+	transform: scale(var(--title));
+	transition: opacity 700ms linear;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+#loadingScreen.hidden {
+	pointer-events: none;
+}
+
+#loadingScreen:before {
+	content: '';
+	flex: none;
+	width: 600px;
+	max-width: 100%;
+	aspect-ratio: 600 / 167;
+	background: url(../img/title.png) center / contain no-repeat;
+	filter: drop-shadow(0 0 1px #fff2d8) drop-shadow(0 0 1px #fff2d8) drop-shadow(0 3px 10px rgba(40, 16, 48, 0.55));
+}
+
+#loadingScreen .saveSpinner {
+	width: 72px;
+	height: 72px;
+	margin-top: 60px;
+	opacity: 1;
+}
+
+#loadingScreen .saveSpinner.hidden {
+	display: none;
+}
+
+#loadingScreen .saveSpinner div {
+	background-color: #fff2d8;
+}
+
+.subtitle {
+	margin-top: 8px;
+	font-size: 18px;
+	letter-spacing: 2px;
+	color: #fff2d8;
+	text-shadow: 0 1px 3px rgba(50, 18, 50, 0.9), 0 0 12px rgba(50, 18, 50, 0.6);
+	text-align: center;
+}
+
+.titleNote {
+	order: 1;
+	margin-top: 14px;
+	font-size: 14px;
+	letter-spacing: 1px;
+	color: #ffe2b0;
+	text-shadow: 0 1px 3px rgba(50, 18, 50, 0.9), 0 0 12px rgba(50, 18, 50, 0.6);
+}
+
+.longload {
+	order: 2;
+	margin-top: 16px;
+	font-size: 18px;
+	line-height: 1.8;
+	color: #fff2d8;
+	text-align: center;
+}
+
+.longload a {
+	display: block;
+	color: #ffe9a0;
+}
+
+.saveSlots {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 18px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.saveSlot {
+	position: relative;
+	width: 320px;
+	height: 96px;
+	font-size: 22px;
+	color: #3b2a3f;
+	cursor: pointer;
+}
+
+.saveSlot.empty {
+	height: 52px;
+	text-align: center;
+}
+
+.saveSlot .slotSide,
+.saveSlot .infoSide {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	padding: 10px 12px;
+	border: 2px solid #3b2a3f;
+	border-radius: 8px;
+	background-color: #fff8ea;
+	box-shadow: 0 4px 14px rgba(50, 18, 50, 0.35);
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	transition: transform 500ms linear, box-shadow 160ms linear, border-color 160ms linear;
+}
+
+.saveSlot:hover .slotSide {
+	border-color: #e2862f;
+	box-shadow: 0 0 0 3px rgba(255, 210, 122, 0.9), 0 6px 18px rgba(50, 18, 50, 0.4);
+}
+
+.saveSlot .heart,
+.saveSlot .bigheart {
+	width: 30px;
+	margin-right: -8px;
+}
+
+.saveSlot .day {
+	position: absolute;
+	left: 12px;
+	bottom: 8px;
+}
+
+/* The slots side by side, all as tall */
+.titleAcross .saveSlots {
+	display: grid;
+	grid-template-columns: repeat(3, 236px);
+	gap: 16px 18px;
+}
+
+.titleAcross .saveSlot,
+.titleAcross .saveSlot.empty {
+	width: auto;
+	height: 120px;
+}
+
+.titleAcross .saveSlot.empty .slotSide {
+	line-height: 96px;
+}
+
+/* A slot turned over; its back is larger where it shows a code, or takes one */
+.saveSlot.flipped {
+	z-index: 2;
+	cursor: default;
+}
+
+.saveSlot.flipped.bigView .infoSide {
+	right: auto;
+	bottom: auto;
+	width: 400px;
+	max-width: calc(var(--page-width) / var(--title) - 24px);
+	height: 210px;
+	left: 50%;
+	margin-left: calc(max(-200px, var(--page-width) / var(--title) / -2 + 12px));
+}
+
+.titleAcross .saveSlot.flipped.bigView:nth-child(1) .infoSide {
+	left: 0;
+	margin-left: 0;
+}
+
+.titleAcross .saveSlot.flipped.bigView:nth-child(3) .infoSide {
+	left: auto;
+	right: 0;
+	margin-left: 0;
+}
+
+/* Low on a phone, it opens upwards */
+body:not(.titleAcross) .saveSlot.flipped.bigView:nth-child(3) .infoSide {
+	top: auto;
+	bottom: 0;
+}
+
+.labelText {
+	font-size: 16px;
+}
+
+.saveSlot textarea {
+	box-sizing: border-box;
+	width: 100%;
+	height: 118px;
+	margin-top: 6px;
+	padding: 6px;
+	border: 1px solid #b9a58c;
+	border-radius: 4px;
+	background-color: #fff;
+	font: inherit;
+	font-size: 13px;
+	resize: none;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.saveSlot.confirmDelete .infoSide {
+	background-color: #f6c9bd;
+	text-align: center;
+}
+
+.confirmText {
+	margin-top: 0;
+}
+
+/* Today's challenge, under the slots */
+.saveSlot.dailySlot {
+	height: 84px;
+}
+
+.titleAcross .saveSlot.dailySlot {
+	grid-column: 1 / -1;
+	height: 84px;
+}
+
+.saveSlot.dailySlot .slotSide {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding: 6px 12px;
+	border-color: #ffd27a;
+	background: linear-gradient(to bottom, #4a2c57, #251b3f);
+	color: #fbe9c8;
+	text-align: center;
+}
+
+.dailyName {
+	font-size: 18px;
+	font-weight: bold;
+	color: #ffd27a;
+}
+
+.dailyLine {
+	font-size: 13px;
+	line-height: 1.55;
+}
+
+/** The end of the game: everything the keeper did, counted up (src/ui/ending.ts) **/
+
+#endGame {
+	position: absolute;
+	z-index: 44;
+	left: 50%;
+	top: 50%;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	width: 380px;
+	max-width: calc(100% - 16px);
+	max-height: calc(100% - 24px);
+	border: 2px solid #3b2a3f;
+	border-radius: 10px;
+	background: #fff8ea;
+	color: #3b2a3f;
+	box-shadow: 0 8px 28px rgba(80, 50, 40, 0.35);
+	visibility: hidden;
+	transform: translate(-50%, calc(-50% - 100vh));
+	transition: transform 300ms ease-in, visibility 0s 300ms;
+}
+
+#endGame.down {
+	visibility: visible;
+	transform: translate(-50%, -50%);
+	transition: transform 300ms ease-in;
+}
+
+#endGame h2 {
+	margin: 16px 0 8px;
+	font-size: 28px;
+	text-align: center;
+}
+
+#endGame ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+#endGame ul.counts {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 22px 12px;
+}
+
+#endGame ul.counts li {
+	display: flex;
+	justify-content: space-between;
+	font-size: 15px;
+	line-height: 1.7;
+}
+
+#endGame ul.menu {
+	order: 1;
+}
+
+#endGame ul.menu li {
+	padding: 14px;
+	border-top: 2px solid #3b2a3f;
+	font-size: 20px;
+	text-align: center;
+	cursor: pointer;
+}
+
+#endGame ul.menu li:hover {
+	background-color: #f3d9a6;
+}

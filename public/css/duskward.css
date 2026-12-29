@@ -1,28 +1,21 @@
 /** Duskward additions, layered on top of main.css **/
 
+/* Much of the interface is small: letters without serifs read better there */
+body {
+	font-family: "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 html:lang(zh-Hant-TW) body {
 	font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
 }
 
 /** Warm dusk palette for the page, the board and the sky **/
 
-html {
-	height: 100%; /* So the body's background covers the whole window */
-}
-
 body {
 	background-color: #f3ead9;
 }
 
 body.night {
-	background-color: #141022;
-}
-
-.menuBar {
-	background-color: #f3ead9;
-}
-
-.night .menuBar {
 	background-color: #141022;
 }
 
@@ -35,77 +28,6 @@ body.night {
 }
 .night .tileContainer {
 	background-color: #1b1530;
-}
-
-/** Title screen **/
-
-#loadingScreen .subtitle {
-	position: absolute;
-	top: 148px;
-	width: 100%;
-	text-align: center;
-	font-size: 18px;
-	letter-spacing: 2px;
-	color: #8a4b2e;
-}
-
-/* How many achievements this device has earned, under the subtitle */
-#loadingScreen .titleNote {
-	position: absolute;
-	top: 174px;
-	width: 100%;
-	text-align: center;
-	font-size: 14px;
-	letter-spacing: 1px;
-	color: #a0603a;
-}
-
-/* A phone shows the title smaller, and its slots larger (main.css) */
-@media screen and (max-width: 590px) {
-	#loadingScreen .titleNote {
-		top: 170px;
-		font-size: 18px;
-	}
-}
-
-/* Today's challenge, under the slots; like them, it moves up for each empty slot above it */
-.saveSlot.dailySlot {
-	top: 390px;
-	height: 78px;
-}
-
-.saveSlots:has(> .saveSlot.empty) > .dailySlot {
-	margin-top: -70px;
-}
-
-.saveSlots:has(> .saveSlot.empty ~ .saveSlot.empty) > .dailySlot {
-	margin-top: -140px;
-}
-
-.saveSlots:has(> .saveSlot.empty ~ .saveSlot.empty ~ .saveSlot.empty) > .dailySlot {
-	margin-top: -210px;
-}
-
-.saveSlot.dailySlot .slotSide {
-	padding: 6px 10px;
-	border-color: #3d2547;
-	background: linear-gradient(to bottom, #3d2547, #1d1631);
-	color: #fbe9c8;
-	text-align: center;
-}
-
-.dailyName {
-	color: #ffd27a;
-	font-size: 0.8em;
-	font-weight: bold;
-}
-
-.dailyLine {
-	font-size: 0.5em;
-	line-height: 1.5;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
 }
 
 /** Story intro **/
@@ -134,7 +56,8 @@ body.night {
 }
 
 .storyText {
-	font-size: 22px;
+	/* Alone on the page: larger the larger the window is */
+	font-size: max(21px, calc((10px + 1.4vw) / var(--hud)));
 	line-height: 1.8;
 	text-align: center;
 	transition: opacity 500ms linear;
@@ -142,28 +65,25 @@ body.night {
 
 .storyHint {
 	position: absolute;
-	bottom: 24px;
-	font-size: 14px;
+	bottom: 28px;
+	font-size: 16px;
 	animation: storyHintPulse 1.6s ease-in-out infinite;
 }
 
 @keyframes storyHintPulse {
-	0%, 100% { opacity: 0.35; }
-	50% { opacity: 0.85; }
+	0%, 100% { opacity: 0.5; }
+	50% { opacity: 1; }
 }
 
-/** Journal entries from Sera, and every other box of the story: in their own place at
-    the top of the game, above the world (see .gameBoard). A long one reaches down into
-    the sky, clear of the village. **/
+/** Journal entries from Sera, and every other box of the story: at the top of the
+    window, over the sky above the world (layout.css says where). A long one reaches
+    further down into the sky, clear of the village. **/
 
 .journal {
 	position: absolute;
 	z-index: 20;
-	top: 6px;
-	left: 6px;
-	right: 6px;
 	padding: 8px 12px;
-	background: rgba(36, 24, 46, 0.9);
+	background: rgba(36, 24, 46, 0.92);
 	border: 2px solid #e2a65a;
 	border-radius: 6px;
 	color: #fbe9c8;
@@ -270,26 +190,6 @@ body.night {
 	animation: none;
 }
 
-/** Language switch **/
-
-.language li {
-	padding: 6px 14px;
-	margin: 0 4px;
-	cursor: pointer;
-}
-
-.language li.selected {
-	background-color: #f3d9a6;
-}
-
-.night .language li {
-	color: #fff;
-}
-
-.night .language li.selected {
-	background-color: #5a3d6b;
-}
-
 /** Lantern resource **/
 
 @keyframes powerPulse {
@@ -340,20 +240,12 @@ body.night {
 
 /** The keeper's records: journal and bestiary **/
 
-.recordsMenu li {
-	padding: 6px 14px;
-	margin: 0 4px;
-	cursor: pointer;
-}
-
 .records {
-	position: fixed;
-	z-index: 150;
-	top: 50%;
-	left: 50%;
-	width: 92%;
-	max-width: 460px;
-	transform: translate(-50%, -50%);
+	position: absolute;
+	z-index: 40;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
 	padding: 14px 16px;
 	border: 2px solid #e2a65a;
 	border-radius: 8px;
@@ -368,22 +260,6 @@ body.night {
 	opacity: 0;
 }
 
-/* A record put beside the game, or over the board (src/ui/records.ts): its list fills
-   what is left of it under the title, down to the button */
-.records.placed {
-	display: flex;
-	flex-direction: column;
-	max-width: none;
-	box-sizing: border-box;
-	transform: none;
-}
-
-.records.placed .recordsList {
-	flex: 1 1 auto;
-	min-height: 0;
-	max-height: none;
-}
-
 .recordsTitle {
 	color: #ffd27a;
 	font-size: 1.2em;
@@ -392,8 +268,10 @@ body.night {
 }
 
 .recordsList {
-	max-height: 340px;
+	flex: 1 1 auto;
+	min-height: 0;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	padding-right: 4px;
 }
 
@@ -424,8 +302,19 @@ body.night {
 	align-items: center;
 }
 
-.recordsMonster.unknown {
-	opacity: 0.45;
+/* One not met yet: its shape, and no name */
+.recordsMonster.unknown .recordsName {
+	opacity: 0.55;
+}
+
+.recordsMonster.unknown .recordsPicture {
+	background: #3b2f5c;
+}
+
+.recordsMonster.unknown .recordsSprite {
+	filter: brightness(0);
+	opacity: 0.6;
+	animation: none;
 }
 
 /* A monster in the middle of its picture, walking on the spot */
@@ -487,7 +376,7 @@ body.night {
 }
 
 /** Achievements (src/ui/achievements.ts): a medal from the icon sheet beside each in
-    the records, and a word over the world as one is earned **/
+    the records, and a word at the edge of the window as one is earned **/
 
 .medal {
 	flex: none;
@@ -519,9 +408,7 @@ body.night {
 
 .achievementToast {
 	position: absolute;
-	z-index: 20;
-	top: 8px;
-	right: 8px;
+	z-index: 22;
 	display: flex;
 	gap: 8px;
 	align-items: center;
@@ -552,25 +439,8 @@ body.night {
 	line-height: 1.3;
 }
 
-/** The settings (src/ui/settings.ts): beside the languages in the menu, and in a
-    panel like the records, one row for each with its choices **/
-
-.language.submenu,
-.settingsMenu.submenu {
-	display: inline-block;
-	vertical-align: top;
-	width: 50%;
-}
-
-.settingsMenu li {
-	padding: 6px 14px;
-	margin: 0 4px;
-	cursor: pointer;
-}
-
-.night .settingsMenu li {
-	color: #fff;
-}
+/** The settings (src/ui/settings.ts): opened from the menu, in a panel like the
+    records, one row for each with its choices **/
 
 .settingsRow {
 	display: flex;
@@ -657,15 +527,13 @@ body.night {
 /** The dusk choice **/
 
 /* A choice that holds the game (the dusk's blessings, the morning's building) lies
-   over the board, from its top, leaving the story's place and the world in sight */
+   over the board, from the ground down, leaving the world in sight (layout.css) */
 .duskChoice {
 	position: absolute;
 	z-index: 25;
-	top: 292px;
-	left: 50%;
-	width: 92%;
-	max-width: 440px;
-	transform: translateX(-50%);
+	box-sizing: border-box;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	padding: 16px;
 	border: 2px solid #f29a3a;
 	border-radius: 8px;
@@ -696,10 +564,6 @@ body.night {
 .omenText {
 	font-size: 0.9em;
 	line-height: 1.45;
-}
-
-.badgeOmen {
-	color: #d8c4e8;
 }
 
 .choiceSpeaker {
@@ -811,25 +675,11 @@ body.night {
 	cursor: pointer;
 }
 
-@media (max-width: 480px) {
-	.choiceCards {
-		flex-direction: column;
-	}
-}
-
 /** Panels in the middle of the screen: the vows, as New Game+ begins, and the result of today's challenge **/
 
 /* Over everything, even the white of the sun's return; it scrolls on a short screen */
 .duskChoice.centered {
-	position: fixed;
-	z-index: 102;
-	top: 50%;
-	max-width: 480px;
-	max-height: 94vh;
-	max-height: 94dvh;
-	overflow-y: auto;
-	box-sizing: border-box;
-	transform: translate(-50%, -50%);
+	z-index: 45;
 }
 
 .vowCards {
@@ -948,30 +798,6 @@ body.night {
 	margin-top: 8px;
 }
 
-@media (max-width: 480px) {
-	.duskChoice.centered {
-		padding: 12px;
-	}
-
-	.vowCards {
-		gap: 6px;
-	}
-
-	.vowCard {
-		padding: 8px 6px;
-	}
-}
-
-.blessingBadge {
-	margin-top: 4px;
-	padding: 2px 6px;
-	border-radius: 4px;
-	background: rgba(242, 154, 58, 0.3);
-	color: #ffe9a0;
-	font-size: 11px;
-	white-space: nowrap;
-}
-
 /* The ending opens on a dawn rather than a dusk */
 .storyIntro.storyEnding {
 	background: linear-gradient(to bottom, #3d2547 0%, #c8607a 40%, #f29a3a 75%, #ffe9a0 100%);
@@ -987,108 +813,6 @@ body.night {
 
 .dayNotifier.duskNotifier.hidden {
 	opacity: 0;
-}
-
-.statusContainer .ward {
-	position: relative;
-	width: 26px;
-	height: 26px;
-	margin: 6px auto 0;
-	border: 2px solid #e2a65a;
-	border-radius: 50%;
-	overflow: hidden;
-	background-color: rgba(255, 236, 160, 0.15);
-	transition: opacity 300ms linear;
-}
-
-.statusContainer .ward.hidden {
-	opacity: 0;
-}
-
-.statusContainer .ward .fill {
-	position: absolute;
-	bottom: 0;
-	left: 0;
-	width: 100%;
-	background: linear-gradient(to top, #f29a3a, #ffe9a0);
-	transition: height 300ms linear;
-}
-
-.statusContainer .ward .wardValue {
-	position: absolute;
-	top: 50%;
-	width: 100%;
-	margin-top: -8px;
-	line-height: 16px;
-	text-align: center;
-	font-size: 12px;
-	font-weight: bold;
-	color: #3a2350;
-}
-
-/** Afterglow gauge and dusk skills **/
-
-.duskSkills {
-	position: absolute;
-	z-index: 1;
-	top: 0;
-	right: -62px;
-	width: 56px;
-	transition: opacity 300ms linear;
-}
-
-.duskSkills.hidden {
-	opacity: 0;
-}
-
-.duskGauge {
-	position: relative;
-	width: 14px;
-	height: 120px;
-	margin: 0 auto 6px;
-	border: 2px solid;
-	border-radius: 8px;
-	overflow: hidden;
-	background-color: rgba(122, 86, 150, 0.15);
-}
-
-.duskGauge .fill {
-	position: absolute;
-	bottom: 0;
-	width: 100%;
-	height: 0;
-	background: linear-gradient(to top, #7c5696, #f29a3a 60%, #ffe9a0);
-	transition: height 400ms ease-out;
-}
-
-.duskSkills.ready .duskGauge {
-	box-shadow: 0 0 10px 2px rgba(255, 210, 92, 0.8);
-}
-
-.skill {
-	margin: 0 0 6px;
-	padding: 6px 0;
-	border: 2px solid;
-	border-radius: 6px;
-	font-size: 12px;
-	text-align: center;
-	opacity: 0.45;
-	transition: opacity 300ms linear, background-color 300ms linear;
-}
-
-.duskSkills.ready .skill {
-	opacity: 1;
-	cursor: pointer;
-	background-color: #ffe9a0;
-	animation: powerPulse 1.6s ease-in-out infinite;
-}
-
-.night .skill {
-	color: #fff;
-}
-
-.night .duskSkills.ready .skill {
-	background-color: #5a3d6b;
 }
 
 /** Tips under the mouse (src/ui/tooltip.ts), over everything else; the mouse goes through them **/
@@ -1121,182 +845,4 @@ body.night {
 
 .tooltip .tipLine {
 	margin-top: 2px;
-}
-
-/** Phones held upright: the board fills the width (src/ui/fit.ts), and what sits
-    beside it on a computer lines up below it, in the dock (src/app/graphics/gameboard.js):
-    the experience bar, the keeper's status, then what can be pressed **/
-
-.portrait #gameContainer {
-	width: 498px;
-	margin-left: -249px;
-}
-
-.portrait .dock {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 10px;
-	width: 498px;
-	margin: 8px auto 0;
-	transition: opacity 1s linear;
-}
-
-/* The pause button sits on the menu bar, beside its button, clear of the story's
-   boxes at the top of the screen; paused, it stays in the middle as anywhere else */
-.portrait #pauseIcon {
-	position: fixed;
-	top: auto;
-	bottom: 10px;
-	right: 56px;
-	opacity: 0.5;
-}
-
-.portrait.paused #pauseIcon {
-	top: 50%;
-	bottom: auto;
-	right: 50%;
-	opacity: 1;
-}
-
-/* The dock comes and goes with the board, right before it */
-.portrait .gameBoard.hidden + .dock {
-	opacity: 0;
-}
-
-.portrait .dock > * {
-	position: relative;
-	top: auto;
-	right: auto;
-	bottom: auto;
-	left: auto;
-}
-
-/* The experience bar across the top, at night, as it slides out beside the board on a computer */
-.portrait .dock > .xpBar {
-	order: 0;
-	width: 100%;
-	height: 12px;
-	box-sizing: border-box;
-	border: 2px solid;
-	border-radius: 6px;
-	overflow: hidden;
-	opacity: 0;
-	transform: none;
-	transition: opacity 600ms linear, border-color 1400ms linear;
-}
-
-.portrait.night .dock > .xpBar {
-	opacity: 1;
-	transform: none;
-}
-
-.portrait .dock > .xpBar .mask,
-.portrait .dock > .xpBar .nightSprite {
-	display: none;
-}
-
-.portrait .dock > .xpBar .fill {
-	z-index: 0;
-	top: 0;
-	height: 100% !important;
-	width: var(--fill, 0%);
-}
-
-/* The keeper: a row of hearts, then the shield, the sword, the ward and tonight's badge */
-.portrait .dock > .statusContainer {
-	order: 1;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 6px;
-	width: 100%;
-	height: auto;
-}
-
-.portrait .statusContainer .hearts {
-	display: flex;
-	flex-wrap: wrap;
-}
-
-.portrait .statusContainer .shield {
-	position: relative;
-	top: auto;
-}
-
-.portrait .statusContainer .ward {
-	margin: 0 2px;
-}
-
-.portrait .statusContainer .blessingBadge {
-	margin-top: 0;
-}
-
-/* Then what can be pressed: magic, the lasting effects, the dusk skills, and at night the items */
-.portrait .dock > .magic {
-	order: 2;
-	width: 44px;
-	height: 44px;
-}
-
-.portrait .dock > .states {
-	order: 3;
-	display: flex;
-	width: auto;
-	height: auto;
-}
-
-.portrait .dock > .duskSkills {
-	order: 4;
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	width: auto;
-}
-
-.portrait .duskSkills .duskGauge {
-	height: 40px;
-	margin: 0;
-}
-
-.portrait .duskSkills .skillList {
-	display: flex;
-	gap: 6px;
-}
-
-.portrait .duskSkills .skill {
-	margin: 0;
-	padding: 10px 8px;
-	white-space: nowrap;
-}
-
-.portrait .dock > .inventory {
-	order: 5;
-	margin-left: auto;
-	height: 44px;
-	padding: 0 2px 0 0;
-	border-width: 2px;
-	border-radius: 24px;
-	opacity: 0;
-	pointer-events: none;
-	transition: opacity 600ms linear, background-color 1400ms linear, border-color 1400ms linear;
-}
-
-.portrait.night .dock > .inventory {
-	bottom: auto;
-	opacity: 1;
-	pointer-events: auto;
-}
-
-.portrait .dock > .inventory.hidden {
-	opacity: 0 !important;
-}
-
-/* What is pressed with a finger is drawn half as large again: the game is scaled to
-   about three quarters on a phone, and this brings the buttons to about 44 pixels on
-   its screen. The spells around the magic button grow with it. */
-.portrait .dock > .magic,
-.portrait .dock > .duskSkills,
-.portrait .dock > .inventory {
-	zoom: 1.5;
 }

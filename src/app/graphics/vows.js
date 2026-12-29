@@ -21,7 +21,7 @@ export default {
 	// The vows of the game before are picked to begin with.
 	choose: function(before, done) {
 		var names = G().getText('VOW_NAMES');
-		chooseVows(document.body, {
+		chooseVows(Graphics.layer(), {
 			speaker: G().getText('SERA'),
 			text: G().getText('VOW_CHOICE'),
 			vows: Object.keys(VOWS).map(function(id) {

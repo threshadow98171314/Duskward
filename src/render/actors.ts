@@ -4,12 +4,14 @@
 // leaves on the ground and the ice it locks the keeper in; and behind them all, the
 // boss while it is out (src/render/eclipse.ts, src/render/dragon.ts). The field says
 // where everyone is after each tick and what frame they are in; the view glides
-// them there in time for the next tick.
+// them there in time for the next tick. Whoever is past the edge of the village fades
+// away into the land beyond it, which is where the monsters come out of.
 
 import { TICK_MS } from '../core/field.ts';
-import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { SPRITES } from '../content/sprites.ts';
 import { materialColour } from './village.ts';
 import { drawPattern, inkFor } from './patterns.ts';
+import { Surface, type Margins } from './surface.ts';
 
 export interface ActorsSize {
 	width: number;
@@ -99,9 +101,7 @@ export class ActorsView {
 	// Whether the block the keeper carries wears its material's marks (the colourblind patterns)
 	patterns = false;
 
-	private readonly ctx: CanvasRenderingContext2D | null;
-	private readonly ratio: number;
-	private readonly images: Record<string, HTMLImageElement> = {};
+	private readonly surface: Surface;
 	private keeper: Figure | null = null;
 	private held: { kind: string; fill: number } | null = null;
 	private readonly monsters = new Map<object, Figure>();
@@ -116,17 +116,24 @@ export class ActorsView {
 		readonly size: ActorsSize,
 		private readonly now: () => number = () => performance.now(),
 	) {
-		this.ratio = Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		this.ctx = canvas.getContext('2d');
-		if (this.ctx !== null) {
-			canvas.width = Math.round(size.width * this.ratio);
-			canvas.height = Math.round(size.height * this.ratio);
-			canvas.style.width = size.width + 'px';
-			canvas.style.height = size.height + 'px';
+		this.surface = new Surface(canvas, size.width, size.height);
+		if (this.surface.ctx !== null) {
 			for (const name of ['dude', 'dudenight', 'treasurechest', 'fireball', 'dragoneffects']) {
-				this.sheet(SPRITES[name]?.sheet);
+				this.surface.sheet(SPRITES[name]?.sheet);
 			}
 		}
+	}
+
+	// How sharply the figures are drawn, and how far past the village they still show
+	fit(ratio: number, margins: Margins): void {
+		this.surface.fit(ratio, margins);
+	}
+
+	// How much of a figure shows, from 0 to 1: all of it in the village, and less and
+	// less past its edge, until none is left by a figure's width beyond
+	edgeAt(x: number, width: number): number {
+		const beyond = Math.max(-x, x - this.size.width);
+		return width > 0 ? clamp(1 - beyond / width) : 1;
 	}
 
 	// The keeper, where the field has them, and the block they carry, if any
@@ -143,7 +150,7 @@ export class ActorsView {
 		figure.lift = flying ? FLYING_LIFT : 0;
 		figure.health = 1;
 		this.monsters.set(key, figure);
-		this.sheet(SPRITES[sprite]?.sheet);
+		this.surface.sheet(SPRITES[sprite]?.sheet);
 	}
 
 	updateMonster(key: object, pose: Pose, health: number, hidden: boolean): void {
@@ -289,13 +296,10 @@ export class ActorsView {
 				this.monsters.delete(key);
 			}
 		}
-		const ctx = this.ctx;
+		const ctx = this.surface.next();
 		if (ctx === null) {
 			return;
 		}
-		ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		ctx.clearRect(0, 0, this.size.width, this.size.height);
-		ctx.imageSmoothingEnabled = false;
 		const night = this.nightness();
 		this.boss?.draw(ctx);
 
@@ -309,7 +313,7 @@ export class ActorsView {
 		ctx.globalAlpha = 1;
 		this.drawGround(ctx, 'fire', this.fires, Math.floor(now / FIRE_FRAME_MS));
 		for (const monster of this.monsters.values()) {
-			const alpha = at(monster.alpha, now);
+			const alpha = at(monster.alpha, now) * this.edgeAt(at(monster.x, now), SPRITES[monster.sprite]?.width ?? 0);
 			if (alpha <= 0) {
 				continue;
 			}
@@ -344,7 +348,7 @@ export class ActorsView {
 	// Fire burning on the ground, flickering through its frames, or the ice around the keeper
 	private drawGround(ctx: CanvasRenderingContext2D, kind: 'fire' | 'ice', xs: number[], frame: number): void {
 		const sprite = SPRITES.dragoneffects;
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || sheet === null) {
 			return;
 		}
@@ -373,7 +377,7 @@ export class ActorsView {
 	// Draws a figure standing on the ground (or flying above it); returns the top of its sprite
 	private drawFigure(ctx: CanvasRenderingContext2D, figure: Figure, row: number, frame: number, now: number): number | null {
 		const sprite = SPRITES[figure.sprite];
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || sheet === null) {
 			return null;
 		}
@@ -432,7 +436,7 @@ export class ActorsView {
 			ctx.translate(place.x, place.y);
 			ctx.rotate(place.angle);
 			const sprite = SPRITES.fireball;
-			const sheet = this.ready(sprite?.sheet);
+			const sheet = this.surface.ready(sprite?.sheet);
 			if (flight.kind === 'fireball' && sprite !== undefined && sheet !== null) {
 				const facing = flight.to > flight.from ? 1 : 0;
 				ctx.drawImage(sheet, sprite.x + facing * sprite.width, sprite.y, sprite.width, sprite.height,
@@ -443,22 +447,5 @@ export class ActorsView {
 			}
 			ctx.restore();
 		}
-	}
-
-	private ready(name: string | undefined): HTMLImageElement | null {
-		const image = this.sheet(name);
-		return image !== undefined && image.complete && image.naturalWidth > 0 ? image : null;
-	}
-
-	private sheet(name: string | undefined): HTMLImageElement | undefined {
-		if (name === undefined || this.ctx === null) {
-			return undefined;
-		}
-		if (this.images[name] === undefined && SHEETS[name] !== undefined) {
-			const image = new Image();
-			image.src = SHEETS[name].file;
-			this.images[name] = image;
-		}
-		return this.images[name];
 	}
 }

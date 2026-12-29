@@ -8,9 +8,8 @@ import { BOSSES } from '../../content/bosses.ts';
 import { ACHIEVEMENTS } from '../../content/achievements.ts';
 import { earnedCount } from '../../core/achievements.ts';
 import { recordsMenu } from '../../ui/menu.ts';
-import { bestiaryList, journalList, openRecord, placeRecord, recordPlace } from '../../ui/records.ts';
+import { bestiaryList, journalList, openRecord } from '../../ui/records.ts';
 import { achievementList } from '../../ui/achievements.ts';
-import { MENU_BAR } from '../../ui/fit.ts';
 
 // The keeper's records, from the menu: the journal (every chapter told so far,
 // to read again), the bestiary (every monster met, with what Sera said of it), and
@@ -18,67 +17,18 @@ import { MENU_BAR } from '../../ui/fit.ts';
 // src/ui/records.ts and src/ui/achievements.ts draw them.
 
 var G = null, _el = null;
-// The record open now, kept in its place as the window changes
-var panel = null;
-var listening = false;
-// What the game takes up on the page: the board, the world and the story's place
-// above it, and what sits at its sides and below it
-var GAME_PARTS = ['#gameContainer', '.gameBoard', '.statusContainer', '.xpBar', '.duskSkills', '.states', '.magic', '.inventory', '.dock'];
-
-function boxOf(rect) {
-	return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
-}
-
-function around(a, b) {
-	var left = Math.min(a.left, b.left), top = Math.min(a.top, b.top);
-	return {
-		left: left,
-		top: top,
-		width: Math.max(a.left + a.width, b.left + b.width) - left,
-		height: Math.max(a.top + a.height, b.top + b.height) - top
-	};
-}
-
-// Beside the game where the page has room for it, else over the board
-function place() {
-	var game = null;
-	GAME_PARTS.forEach(function(selector) {
-		document.querySelectorAll(selector).forEach(function(part) {
-			var rect = part.getBoundingClientRect();
-			if(rect.width > 0 && rect.height > 0) {
-				game = game ? around(game, boxOf(rect)) : boxOf(rect);
-			}
-		});
-	});
-	var board = boxOf(G.board().getBoundingClientRect());
-	return recordPlace(game || board, board,
-		{ width: document.documentElement.clientWidth, height: document.documentElement.clientHeight }, MENU_BAR);
-}
-
-function keepInPlace() {
-	if(panel != null) {
-		placeRecord(panel, place());
-	}
-}
-
 function words(id) {
 	return (G.getText('STORY') || {})[id] || G.getText('JOURNAL')[id] || id;
 }
 
-// A record hides none of the game: the menu it is opened from is put away, and it
-// opens beside the game, or over the board where there is no room beside it
+// A record hides none of the village: the menu it is opened from is put away, and it
+// opens beside the board, or over it where there is no room beside it (see layout.css)
 function open(title, list) {
 	E.trigger('hold');
 	G.closeMenu();
-	panel = openRecord(document.body, title, list, G.getText('CLOSE'), function() {
-		panel = null;
+	openRecord(G.layer(), title, list, G.getText('CLOSE'), function() {
 		E.trigger('letGo');
 	});
-	keepInPlace();
-	if(!listening) {
-		listening = true;
-		window.addEventListener('resize', keepInPlace);
-	}
 }
 
 // Every chapter told, newest first

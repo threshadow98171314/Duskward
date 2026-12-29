@@ -70,10 +70,19 @@ export class Installer {
 	}
 }
 
-// Opened from the home screen, as an app
+// Opened from the home screen, as an app: in a window of its own, or on the whole
+// screen without having asked for it there
 function runsInstalled(win: Window): boolean {
 	return win.matchMedia?.('(display-mode: standalone)').matches === true
-		|| (win.navigator as Navigator & { standalone?: boolean }).standalone === true;
+		|| (win.navigator as Navigator & { standalone?: boolean }).standalone === true
+		|| ownsScreen(win);
+}
+
+// An app on a phone has the whole screen from the start (see the manifest). A page in a
+// tab can go there too, but only by asking; on a computer it is the person who took it there.
+export function ownsScreen(win: Window): boolean {
+	return win.matchMedia?.('(display-mode: fullscreen) and (pointer: coarse)').matches === true
+		&& !win.document?.fullscreenElement;
 }
 
 // An iPhone or an iPad (which says it is a Mac, but has a touch screen)

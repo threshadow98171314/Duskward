@@ -7,7 +7,6 @@ import GameBoard from '../gameboard.js';
 import State from '../gamestate.js';
 import Content from '../gamecontent.js';
 import Resources from '../resources.js';
-import Magic from '../magic.js';
 import Plan from '../plan.js';
 import Block from '../entity/block.js';
 import { harvestResource } from '../../core/harvest.ts';
@@ -105,12 +104,12 @@ function levelTip() {
 
 function itemTip(name) {
 	var item = Content.LootType[name];
-	return item && { title: text('ITEM_NAMES')[name], lines: [describe('ITEM_TEXTS', name, item)] };
-}
-
-function spellTip(name) {
-	var spell = Content.Spells[name];
-	return spell && { title: text('SPELL_NAMES')[name], lines: [describe('SPELL_TEXTS', name, spell), text('TIP_SPELL_COST', Magic.cost())] };
+	var lines = item ? [describe('ITEM_TEXTS', name, item)] : [];
+	// Only the Dawn Heart has something to say by day
+	if(name != 'dawnHeart' && !document.body.classList.contains('night')) {
+		lines.push(text('TIP_NIGHT_ONLY'));
+	}
+	return item && { title: text('ITEM_NAMES')[name], lines: lines };
 }
 
 function skillTip(name) {
@@ -173,7 +172,7 @@ function nightEffect(className) {
 // A building: what it does; for one yet to be raised, how far along its materials
 // are and whether the keeper sees to it first. upgrade is the building that would
 // replace it, if a click on it asks for that.
-function buildingTip(building, upgrade) {
+function buildingTip(building, upgrade, fromCard) {
 	var type = building.options.type;
 	var name = Plan.buildingName(type.className);
 	var does = text('BUILDING_TEXTS')[type.spriteName];
@@ -206,7 +205,11 @@ function buildingTip(building, upgrade) {
 	if(does) {
 		result.lines.push(does);
 	}
-	result.lines.push(text(State.prioritizedBuilding == type.className ? 'TIP_ASKED' : 'TIP_ASK'));
+	if(!fromCard) {
+		result.lines.push(text(State.prioritizedBuilding == type.className ? 'TIP_ASKED' : 'TIP_ASK'));
+	} else if(Plan.canChoose()) {
+		result.lines.push(text('TIP_CHOOSE'));
+	}
 	return result;
 }
 
@@ -242,6 +245,13 @@ function clockTip() {
 		return { title: text('TIP_DUSK', clock.left), lines: [text('TIP_DUSK_TEXT')] };
 	}
 	return { title: text('TIP_DAY', clock.left), lines: [text('TIP_DAY_TEXT', DUSK_MOVES)] };
+}
+
+// The building raised next, from its card beside the board, which asks for another one
+// where a building in the village is asked for itself
+function nextTip() {
+	var plan = asks.plan ? asks.plan() : null;
+	return plan && plan.next ? buildingTip(plan.next, null, true) : null;
 }
 
 function keeperTip() {
@@ -334,13 +344,16 @@ function listen(tooltips) {
 		return BlessingGraphics.badgeTip();
 	}));
 	tooltips.add('.xpBar', on(levelTip));
+	tooltips.add('.clockCard', on(clockTip));
+	tooltips.add('.nextCard', on(nextTip));
 	tooltips.add('.inventory .button', on(function(button) {
 		return itemTip(button.dataset.item);
 	}));
-	tooltips.add('.spell', on(function(spell) {
-		return spellTip(spell.dataset.spell);
+	// The spells in the list say for themselves what they do
+	tooltips.add('.spells', on(function() {
+		return null;
 	}));
-	tooltips.add('.magic .button', on(function() {
+	tooltips.add('.magic', on(function() {
 		return { title: text('TIP_MAGIC', State.mana || 0, State.maxMana()), lines: [text('TIP_MAGIC_TEXT')] };
 	}));
 	tooltips.add('.states > div', on(function(icon) {
@@ -382,6 +395,7 @@ export default {
 	},
 
 	numbersOf: numbersOf,
+	describe: describe,
 	tileTip: tileTip,
 	buildingTip: buildingTip,
 	stockpileTip: stockpileTip,

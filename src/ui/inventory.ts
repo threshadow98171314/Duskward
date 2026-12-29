@@ -1,7 +1,7 @@
-// The items the keeper carries, as buttons beside the board: each with its icon,
-// and a pip for each one held (a large item, of which there is only ever one, has
-// none). The inventory fades in the first time there is something in it; pressing
-// a button uses one of that item.
+// The items the keeper carries, as buttons beside the board: each with its icon, what
+// it is called, and a pip for each one held (a large item, of which there is only
+// ever one, has none). The inventory fades in the first time there is something in
+// it; pressing a button uses one of that item.
 
 import { element, onPress, pressedIn } from './dom.ts';
 
@@ -10,7 +10,8 @@ const SHOW_MS = 100;
 export class Inventory {
 	private row: HTMLElement | null = null;
 
-	constructor(private readonly board: HTMLElement, private readonly onUse: (item: string) => void) {}
+	constructor(private readonly panel: HTMLElement, private readonly onUse: (item: string) => void,
+		private readonly nameOf: (item: string) => string = () => '') {}
 
 	// How many of an item the keeper holds; its button comes up the first time
 	set(item: string, count: number, large: boolean): void {
@@ -24,6 +25,7 @@ export class Inventory {
 				button.append(element('div'), element('div'));
 			}
 			button.dataset.item = item;
+			button.dataset.name = this.nameOf(item);
 			row.append(button);
 		}
 		button.classList.remove('charge_0', 'charge_1', 'charge_2', 'charge_3');
@@ -33,7 +35,7 @@ export class Inventory {
 	private inventory(): HTMLElement {
 		if (this.row === null) {
 			const row = this.row = element('div', 'hidden inventory litBorder');
-			this.board.append(row);
+			this.panel.append(row);
 			setTimeout(() => row.classList.remove('hidden'), SHOW_MS);
 			onPress(row, (event) => {
 				const button = pressedIn(row, event, '.button');
@@ -42,7 +44,7 @@ export class Inventory {
 				}
 				this.onUse(button.dataset.item ?? '');
 				return false;
-			});
+			}, ['click']);
 		}
 		return this.row;
 	}

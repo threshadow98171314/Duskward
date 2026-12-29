@@ -4,12 +4,14 @@
 // the rays and the drops of shadow of the Eclipse's strikes, the dragon's fireballs
 // and the flashes of what it blows up (and of itself, blown apart), the bits flying
 // off cleared tiles, sparks, smoke and dust, and the whole board shaking when
-// something big goes off. Each effect plays out over its own time and
-// is then forgotten. By night the ground lies in the dark, but for the light of the
-// keeper's lantern and of the village's windows.
+// something big goes off. Each effect plays out over its own time and is then
+// forgotten. The beam and the blasts reach as far past the village as the canvas
+// shows (see ./surface.ts), which is the whole window: so while nothing goes on, the
+// canvas is left alone, and kept out of the page's way.
 
-import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { SPRITES } from '../content/sprites.ts';
 import { materialColour } from './village.ts';
+import { Surface, type Margins } from './surface.ts';
 
 export interface EffectsLayout {
 	width: number;
@@ -60,19 +62,8 @@ const RAYS: Record<RayLook, { from: string; to: string; width: number; glow: str
 const DROP_FALL = 40;
 // Particles in the air at most, the oldest giving way
 const MOST_PARTICLES = 400;
-// The dark of night, deepest at the ground; and how far lights reach into it
-const NIGHT_FADE_MS = 1400;
-const DARKNESS = 0.62;
-const DARK_FROM = 0.25;
-const LANTERN_REACH = 72;
-const WINDOW_REACH = 26;
-
-// Something giving light at night, in the world: where it is and how far it reaches
-export interface Light {
-	x: number;
-	y: number;
-	reach: number;
-}
+// The effects are large and soon gone: they need no more of the canvas's pixels than this
+const MOST_RATIO = 2;
 
 // A bit flying off something: where and when it set off, its speed (px/s), how hard
 // it falls (px/s²), its colour and size, and how long it lasts
@@ -115,40 +106,30 @@ export class EffectsView {
 	// Called with how far to move the board while it shakes (0, 0 once it is still)
 	onShake: ((dx: number, dy: number) => void) | null = null;
 
-	private readonly ctx: CanvasRenderingContext2D | null;
-	private readonly ratio: number;
-	private readonly images: Record<string, HTMLImageElement> = {};
+	private readonly surface: Surface;
 	readonly effects: Effect[] = [];
 	// The level of each kind of tile, for the colours of the bits off cleared tiles
 	levels: Record<string, number> = {};
 	readonly particles: Particle[] = [];
-	// Called before every frame, to catch up with the page
-	beforeDraw: (() => void) | null = null;
-	// Where the keeper is, and the village's buildings with their windows lit at night
-	keeper: number | null = null;
-	windows: number[] = [];
-	private night = false;
-	private nightSince = -Infinity;
-	private dark: HTMLCanvasElement | null = null;
+	// Whether the canvas has nothing on it
+	private blank = false;
 	private shaking: { start: number; duration: number; strength: number } | null = null;
 	private frame = 0;
 
 	constructor(
-		canvas: HTMLCanvasElement,
+		private readonly canvas: HTMLCanvasElement,
 		readonly layout: EffectsLayout,
 		private readonly now: () => number = () => performance.now(),
 		private readonly random: () => number = Math.random,
 	) {
-		this.ratio = Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		this.ctx = canvas.getContext('2d');
-		if (this.ctx !== null) {
-			const height = this.height();
-			canvas.width = Math.round(layout.width * this.ratio);
-			canvas.height = Math.round(height * this.ratio);
-			canvas.style.width = layout.width + 'px';
-			canvas.style.height = height + 'px';
-			this.sheet(SPRITES.items?.sheet);
-		}
+		this.surface = new Surface(canvas, layout.width, this.height());
+		this.surface.sheet(SPRITES.items?.sheet);
+	}
+
+	// How sharply the effects are drawn, and how far they reach past the village
+	fit(ratio: number, margins: Margins): void {
+		this.surface.fit(Math.min(MOST_RATIO, ratio), margins);
+		this.blank = false;
 	}
 
 	// A lantern tile burst: light runs along its row and down its column
@@ -190,7 +171,7 @@ export class EffectsView {
 
 	// Something flying straight from one point to another, turned the way it flies
 	bolt(sprite: string, from: Point, to: Point, lasts: number): void {
-		this.sheet(SPRITES[sprite]?.sheet);
+		this.surface.sheet(SPRITES[sprite]?.sheet);
 		this.effects.push({ kind: 'bolt', sprite, from, to, start: this.now(), lasts });
 	}
 
@@ -250,30 +231,6 @@ export class EffectsView {
 		};
 	}
 
-	setNight(night: boolean, fade = true): void {
-		if (night !== this.night) {
-			this.night = night;
-			this.nightSince = fade ? this.now() : -Infinity;
-		}
-	}
-
-	// How far night has fallen, from 0 to 1
-	nightness(): number {
-		const t = clamp((this.now() - this.nightSince) / NIGHT_FADE_MS);
-		return this.night ? t : 1 - t;
-	}
-
-	// The lights in the world now: the keeper's lantern, flickering a little, and the windows
-	lights(now: number): Light[] {
-		const ground = this.layout.world.height;
-		const lights: Light[] = this.windows.map((x) => ({ x, y: ground - 14, reach: WINDOW_REACH }));
-		if (this.keeper !== null) {
-			const flicker = 1 + 0.04 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
-			lights.push({ x: this.keeper, y: ground - 20, reach: LANTERN_REACH * flicker });
-		}
-		return lights;
-	}
-
 	// Shakes the board, hardest at first; a stronger shake takes over a weaker one
 	shake(strength: number, duration: number): void {
 		const now = this.now();
@@ -311,7 +268,6 @@ export class EffectsView {
 	}
 
 	draw(): void {
-		this.beforeDraw?.();
 		const now = this.now();
 		for (let i = this.effects.length - 1; i >= 0; i--) {
 			if (this.progress(this.effects[i], now) === null) {
@@ -324,14 +280,17 @@ export class EffectsView {
 			}
 		}
 		this.applyShake(now);
-		const ctx = this.ctx;
+		// Most of the time there is nothing to draw, and nothing to wipe away
+		const quiet = this.effects.length === 0 && this.particles.length === 0;
+		if (quiet && this.blank) {
+			return;
+		}
+		this.blank = quiet;
+		const ctx = this.surface.next();
 		if (ctx === null) {
 			return;
 		}
-		ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		ctx.clearRect(0, 0, this.layout.width, this.height());
-		ctx.imageSmoothingEnabled = false;
-		this.drawDarkness(ctx, now);
+		this.canvas.style.visibility = quiet ? 'hidden' : '';
 		for (const effect of this.effects) {
 			const t = this.progress(effect, now);
 			if (t !== null) {
@@ -351,52 +310,6 @@ export class EffectsView {
 		ctx.globalAlpha = 1;
 	}
 
-	// The dark of night over the ground, with pools of light cut out of it. It is drawn
-	// on a canvas of its own first, so cutting the light out leaves the rest alone.
-	private drawDarkness(ctx: CanvasRenderingContext2D, now: number): void {
-		const night = this.nightness();
-		if (night <= 0 || typeof document === 'undefined') {
-			return;
-		}
-		const { width } = this.layout, height = this.layout.world.height;
-		if (this.dark === null) {
-			this.dark = document.createElement('canvas');
-			this.dark.width = Math.round(width * this.ratio);
-			this.dark.height = Math.round(height * this.ratio);
-		}
-		const dark = this.dark.getContext('2d');
-		if (dark === null) {
-			return;
-		}
-		dark.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		dark.globalCompositeOperation = 'source-over';
-		dark.clearRect(0, 0, width, height);
-		const shade = dark.createLinearGradient(0, 0, 0, height);
-		shade.addColorStop(DARK_FROM, 'rgba(8, 5, 18, 0)');
-		shade.addColorStop(1, `rgba(8, 5, 18, ${DARKNESS * night})`);
-		dark.fillStyle = shade;
-		dark.fillRect(0, 0, width, height);
-		dark.globalCompositeOperation = 'destination-out';
-		for (const light of this.lights(now)) {
-			const pool = dark.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.reach);
-			pool.addColorStop(0, 'rgba(0, 0, 0, 1)');
-			pool.addColorStop(0.55, 'rgba(0, 0, 0, 0.75)');
-			pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-			dark.fillStyle = pool;
-			dark.fillRect(light.x - light.reach, light.y - light.reach, light.reach * 2, light.reach * 2);
-		}
-		ctx.drawImage(this.dark, 0, 0, width, height);
-		// A warm glow around the lantern itself
-		if (this.keeper !== null) {
-			const lantern = this.lights(now)[this.windows.length];
-			const glow = ctx.createRadialGradient(lantern.x, lantern.y, 0, lantern.x, lantern.y, lantern.reach * 0.6);
-			glow.addColorStop(0, `rgba(255, 196, 110, ${0.16 * night})`);
-			glow.addColorStop(1, 'rgba(255, 196, 110, 0)');
-			ctx.fillStyle = glow;
-			ctx.fillRect(lantern.x - lantern.reach, lantern.y - lantern.reach, lantern.reach * 2, lantern.reach * 2);
-		}
-	}
-
 	private applyShake(now: number): void {
 		const strength = this.strengthAt(now);
 		if (strength > 0) {
@@ -409,6 +322,7 @@ export class EffectsView {
 
 	private drawEffect(ctx: CanvasRenderingContext2D, effect: Effect, t: number): void {
 		const { board, world } = this.layout;
+		const sky = this.surface.shown();
 		const gridLeft = board.pad, gridTop = board.top + board.pad;
 		const gridWidth = board.columns * board.cell, gridHeight = board.rows * board.cell;
 		switch (effect.kind) {
@@ -443,19 +357,19 @@ export class EffectsView {
 			}
 			case 'beam': {
 				const ms = t * LASTS.beam;
-				const height = world.height * easeOut(clamp(ms / BEAM_GROW_MS));
+				const height = (world.height - sky.top) * easeOut(clamp(ms / BEAM_GROW_MS));
 				const spread = easeOut(clamp((ms - BEAM_SPREAD_FROM) / (LASTS.beam - BEAM_SPREAD_FROM)));
-				const left = (effect.x - 1) * (1 - spread);
-				const width = 2 + (this.layout.width - 2) * spread;
+				const left = effect.x - 1 + (sky.left - effect.x + 1) * spread;
+				const width = 2 + (sky.width - 2) * spread;
 				ctx.globalAlpha = 1 - spread;
 				ctx.fillStyle = 'white';
-				ctx.fillRect(left, 0, width, height);
+				ctx.fillRect(left, sky.top, width, height);
 				break;
 			}
 			case 'blast': {
 				const grow = easeOut(t);
 				ctx.beginPath();
-				ctx.rect(0, 0, this.layout.width, world.height);
+				ctx.rect(sky.left, sky.top, sky.width, world.height - sky.top);
 				ctx.clip();
 				ctx.globalAlpha = 1 - grow;
 				ctx.fillStyle = 'white';
@@ -466,7 +380,7 @@ export class EffectsView {
 			}
 			case 'loot': {
 				const sprite = SPRITES.items;
-				const sheet = this.ready(sprite?.sheet);
+				const sheet = this.surface.ready(sprite?.sheet);
 				const frame = sprite?.names?.indexOf(effect.name) ?? -1;
 				if (sprite === undefined || sheet === null || frame < 0) {
 					break;
@@ -488,7 +402,7 @@ export class EffectsView {
 				ctx.lineWidth = look.width;
 				// Shadows are not scaled with the rest of the canvas
 				ctx.shadowColor = look.glow;
-				ctx.shadowBlur = look.blur * this.ratio;
+				ctx.shadowBlur = look.blur * this.surface.ratio;
 				ctx.beginPath();
 				ctx.moveTo(from.x, from.y);
 				ctx.lineTo(to.x, to.y);
@@ -500,7 +414,7 @@ export class EffectsView {
 				ctx.globalAlpha = 1 - 0.8 * fall;
 				ctx.fillStyle = '#3a2350';
 				ctx.shadowColor = '#b894cc';
-				ctx.shadowBlur = 3 * this.ratio;
+				ctx.shadowBlur = 3 * this.surface.ratio;
 				ctx.beginPath();
 				for (const x of effect.xs) {
 					ctx.roundRect(x - 2, effect.y + DROP_FALL * fall, 4, 8, 2);
@@ -511,7 +425,7 @@ export class EffectsView {
 			case 'flash': {
 				const grow = easeOut(t);
 				ctx.beginPath();
-				ctx.rect(0, 0, this.layout.width, world.height);
+				ctx.rect(sky.left, sky.top, sky.width, world.height - sky.top);
 				ctx.clip();
 				ctx.globalAlpha = 1 - grow;
 				ctx.fillStyle = 'white';
@@ -522,7 +436,7 @@ export class EffectsView {
 			}
 			case 'bolt': {
 				const sprite = SPRITES[effect.sprite];
-				const sheet = this.ready(sprite?.sheet);
+				const sheet = this.surface.ready(sprite?.sheet);
 				if (sprite === undefined || sheet === null) {
 					break;
 				}
@@ -542,22 +456,5 @@ export class EffectsView {
 	private height(): number {
 		const { board } = this.layout;
 		return board.top + board.rows * board.cell + 2 * board.pad;
-	}
-
-	private ready(name: string | undefined): HTMLImageElement | null {
-		const image = this.sheet(name);
-		return image !== undefined && image.complete && image.naturalWidth > 0 ? image : null;
-	}
-
-	private sheet(name: string | undefined): HTMLImageElement | undefined {
-		if (name === undefined || this.ctx === null) {
-			return undefined;
-		}
-		if (this.images[name] === undefined && SHEETS[name] !== undefined) {
-			const image = new Image();
-			image.src = SHEETS[name].file;
-			this.images[name] = image;
-		}
-		return this.images[name];
 	}
 }

@@ -4,8 +4,9 @@
 // there, as a key to tell it from what was there before, and its tip. The tip
 // follows the mouse while it stays on the same thing, and goes when the mouse moves
 // off it, presses it or leaves the page; after a press it stays away until the
-// mouse moves on to something else. Only a mouse brings tips up: a finger has no
-// hover, and a tap is a move in the game.
+// mouse moves on to something else. A finger has no hover: it brings a tip up by
+// holding still on something, and then letting go of it does nothing else. The tip
+// stands clear of the finger, and stays a while after it has gone.
 
 import { element } from './dom.ts';
 
@@ -25,8 +26,17 @@ export interface Found {
 export type Finder = (target: HTMLElement, clientX: number, clientY: number) => Found | null;
 
 export const TIP_DELAY_MS = 400;
-// The box keeps this far below and to the right of the mouse, and inside the window
+// A finger is held this long, and at most so long where the mouse would rest longer
+export const HOLD_MS = 500;
+const MOST_HOLD_MS = 700;
+// Moving this far, the finger is doing something else
+const SLIP = 10;
+// How long the tip stays once the finger has gone
+const STAY_MS = 2000;
+// The box keeps this far below and to the right of the mouse, or over the finger, and
+// inside the window
 const OFFSET = 16;
+const FINGER = 34;
 const MARGIN = 4;
 
 export class Tooltips {
@@ -39,6 +49,8 @@ export class Tooltips {
 	private timer = 0;
 	private pressed: unknown = null;
 	private last: { x: number; y: number; target: HTMLElement | null } = { x: 0, y: 0, target: null };
+	// Whether the last tip came up under a finger, which did only that
+	private byFinger = false;
 
 	constructor(private readonly root: HTMLElement) {
 		this.box = element('div', 'tooltip hidden');
@@ -46,8 +58,24 @@ export class Tooltips {
 		root.ownerDocument.body.append(this.box);
 		const signal = this.listening.signal;
 		root.addEventListener('pointermove', (event) => this.move(event), { signal });
-		root.addEventListener('pointerdown', () => this.press(), { signal, capture: true });
-		root.addEventListener('pointerleave', () => this.leave(), { signal });
+		root.addEventListener('pointerdown', (event) => this.press(event), { signal, capture: true });
+		root.addEventListener('pointerleave', (event) => this.leave(event), { signal });
+		for (const type of ['pointerup', 'pointercancel']) {
+			root.addEventListener(type, () => this.lift(), { signal, capture: true });
+		}
+		// What a held finger asked about is not pressed as the finger goes
+		root.addEventListener('click', (event) => {
+			if (this.byFinger) {
+				this.byFinger = false;
+				event.preventDefault();
+				event.stopPropagation();
+			}
+		}, { signal, capture: true });
+		root.addEventListener('contextmenu', (event) => {
+			if (this.byFinger) {
+				event.preventDefault();
+			}
+		}, { signal });
 	}
 
 	// Finds tips inside elements that match a selector. The first finder added whose
@@ -97,7 +125,13 @@ export class Tooltips {
 	}
 
 	private move(event: PointerEvent): void {
-		if (!this.enabled || event.pointerType !== 'mouse' || !(event.target instanceof HTMLElement)) {
+		if (event.pointerType !== 'mouse') {
+			if (!this.shown && Math.hypot(event.clientX - this.last.x, event.clientY - this.last.y) > SLIP) {
+				this.hide();
+			}
+			return;
+		}
+		if (!this.enabled || !(event.target instanceof HTMLElement)) {
 			return;
 		}
 		this.last = { x: event.clientX, y: event.clientY, target: event.target };
@@ -120,8 +154,13 @@ export class Tooltips {
 		}
 	}
 
-	// The mouse has rested: what is under it now, as it is now
+	// The mouse has rested: what is under it now, as it is now. A part of the page made
+	// anew since then is looked for where the mouse is.
 	private show(): void {
+		if (this.last.target !== null && !this.last.target.isConnected) {
+			const under = this.root.ownerDocument.elementFromPoint(this.last.x, this.last.y);
+			this.last.target = under instanceof HTMLElement ? under : null;
+		}
 		const found = this.find(this.last.target, this.last.x, this.last.y);
 		if (found === null || found.key !== this.current) {
 			this.hide();
@@ -133,14 +172,47 @@ export class Tooltips {
 		this.place();
 	}
 
-	private press(): void {
+	private press(event: PointerEvent): void {
 		this.pressed = this.current;
 		this.hide();
+		this.byFinger = false;
+		if (this.enabled && event.pointerType !== 'mouse' && event.target instanceof HTMLElement) {
+			this.hold(event, event.target);
+		}
 	}
 
-	private leave(): void {
-		this.pressed = null;
-		this.hide();
+	// A finger comes down on something: held there, it asks what it is
+	private hold(event: PointerEvent, target: HTMLElement): void {
+		this.last = { x: event.clientX, y: event.clientY, target };
+		const found = this.find(target, event.clientX, event.clientY);
+		if (found === null) {
+			return;
+		}
+		this.current = found.key;
+		this.timer = window.setTimeout(() => {
+			this.byFinger = true;
+			this.show();
+			this.byFinger = this.shown;
+		}, Math.min(found.delay ?? HOLD_MS, MOST_HOLD_MS));
+	}
+
+	// The finger goes: before the tip came up, it was only a tap
+	private lift(): void {
+		if (!this.byFinger) {
+			if (!this.shown) {
+				this.hide();
+			}
+			return;
+		}
+		clearTimeout(this.timer);
+		this.timer = window.setTimeout(() => this.hide(), STAY_MS);
+	}
+
+	private leave(event: PointerEvent): void {
+		if (event.pointerType === 'mouse') {
+			this.pressed = null;
+			this.hide();
+		}
 	}
 
 	private render(tip: Tip): void {
@@ -148,16 +220,25 @@ export class Tooltips {
 			...(tip.lines ?? []).map((line) => element('div', 'tipLine', line)));
 	}
 
-	// Below and to the right of the mouse; flipped to the other side near the edges
+	// Below and to the right of the mouse, flipped to the other side near the edges; over
+	// a finger, or under it near the top
 	private place(): void {
 		const view = this.root.ownerDocument.defaultView;
 		const width = this.box.offsetWidth, height = this.box.offsetHeight;
 		let left = this.last.x + OFFSET, top = this.last.y + OFFSET;
-		if (view !== null && left + width + MARGIN > view.innerWidth) {
-			left = this.last.x - OFFSET - width;
-		}
-		if (view !== null && top + height + MARGIN > view.innerHeight) {
-			top = this.last.y - OFFSET - height;
+		if (this.byFinger) {
+			left = Math.min(this.last.x - width / 2, (view?.innerWidth ?? Infinity) - width - MARGIN);
+			top = this.last.y - FINGER - height;
+			if (top < MARGIN) {
+				top = this.last.y + FINGER;
+			}
+		} else {
+			if (view !== null && left + width + MARGIN > view.innerWidth) {
+				left = this.last.x - OFFSET - width;
+			}
+			if (view !== null && top + height + MARGIN > view.innerHeight) {
+				top = this.last.y - OFFSET - height;
+			}
 		}
 		this.box.style.left = Math.max(MARGIN, left) + 'px';
 		this.box.style.top = Math.max(MARGIN, top) + 'px';

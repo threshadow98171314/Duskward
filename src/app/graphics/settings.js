@@ -27,6 +27,7 @@ function open() {
 		return;
 	}
 	E.trigger('hold');
+	Graphics.closeMenu();
 	var list = settingsList(Settings.all().map(function(setting) {
 		return {
 			key: setting.key,
@@ -41,7 +42,7 @@ function open() {
 	installSlot = element('div', 'installSlot');
 	list.append(installSlot);
 	showInstall();
-	panel = openRecord(document.body, text('SETTINGS_TITLE'), list, text('CLOSE'), function() {
+	panel = openRecord(Graphics.layer(), text('SETTINGS_TITLE'), list, text('CLOSE'), function() {
 		panel = null;
 		installSlot = null;
 		E.trigger('letGo');

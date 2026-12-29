@@ -33,7 +33,7 @@ function text() {
 	return Graphics.getText.apply(Graphics, arguments);
 }
 
-// Whether the keeper has a mouse, to rest on things for their tips
+// Whether the keeper has a mouse, to rest on things for their tips, or a finger to hold on them
 function hasMouse() {
 	return typeof window.matchMedia == 'function' && window.matchMedia('(hover: hover)').matches;
 }
@@ -130,8 +130,9 @@ var STEPS = [
 		text: function(data) {
 			return text('TUTORIAL_BUILDING', Plan.buildingName(data.building.options.type.className));
 		},
+		// What it needs is written beside the board; the building itself, if it is not
 		target: function(data) {
-			return buildingRect(data.building);
+			return elementRect('.nextCard:not(.hidden)') || buildingRect(data.building);
 		}
 	},
 	{
@@ -142,9 +143,12 @@ var STEPS = [
 			data.left = clock ? clock.left : 0;
 		},
 		text: function(data) {
-			return text('TUTORIAL_SUN', data.left) + (hasMouse() ? text('TUTORIAL_SUN_MOUSE') : '');
+			return text('TUTORIAL_SUN', data.left);
 		},
-		target: sunRect
+		// The moves left are written beside the board; the sun itself, if they are not
+		target: function() {
+			return elementRect('.clockCard') || sunRect();
+		}
 	},
 	{
 		// Waits for the night
@@ -163,7 +167,7 @@ var STEPS = [
 		night: true,
 		next: true,
 		text: function() {
-			return text('TUTORIAL_END') + (hasMouse() ? text('TUTORIAL_END_MOUSE') : '');
+			return text('TUTORIAL_END') + text(hasMouse() ? 'TUTORIAL_END_MOUSE' : 'TUTORIAL_END_TOUCH');
 		}
 	}
 ];

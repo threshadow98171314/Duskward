@@ -54,7 +54,7 @@ export default {
 		var result = over.result;
 		var outcome = result.lasted ? G().getText('DAILY_LASTED', DAILY.nights) :
 			G().getText('DAILY_FELL', over.nights, DAILY.nights);
-		showDailyResult(document.body, {
+		showDailyResult(Graphics.layer(), {
 			heading: G().getText('DAILY_HEADING', dateText(over.day)),
 			outcome: outcome,
 			vow: G().getText('DAILY_VOW', vowName(over.vow)),

@@ -28,7 +28,7 @@ function refresh(night) {
 
 export default {
 	init: function() {
-		bar = new SkillBar(Graphics.dock(), function(skill) {
+		bar = new SkillBar(Graphics.actions(), function(skill) {
 			E.trigger('castSkill', [skill]);
 		});
 		E.bind('gaugeChanged', function(current, max) {

@@ -1,102 +1,121 @@
 // The magic button beside the board, filling with mana and glowing once it is full.
-// Pressed, it opens into the spells around it, if there is mana enough for one, and
-// pressing a spell casts it; pressing anything else closes it. Beside it, the lasting
-// effects of spells and skills, each flashing as it runs out.
+// Pressed, it opens the list of spells, each with its name and what it does, and
+// pressing one casts it, if there is mana enough; pressing anything else closes the
+// list. Beside it, the lasting effects of spells and skills, each flashing as it runs
+// out.
 
-import { element, onPress, pressedIn, settle } from './dom.ts';
+import { element, onPress, PRESS, pressedIn, settle } from './dom.ts';
 
 const SHOW_MS = 100;
-// The spells fade before they are put away
+// The list fades before it is put away
 const CLOSE_MS = 200;
 // A lasting effect flashes for its last few seconds
 const EXPIRING_MS = 3000;
 
+// A spell in the list, its name and what it does in words
+export interface SpellEntry {
+	name: string;
+	label: string;
+	text: string;
+}
+
+export interface MagicOptions {
+	spells: () => SpellEntry[];
+	// Whether there is mana enough to cast a spell, and what the list says about it
+	canCast: () => boolean;
+	hint: (canCast: boolean) => string;
+	onCast: (spell: string) => void;
+	// The game waits while the player reads
+	onOpen?: () => void;
+	onClose?: () => void;
+}
+
 export class MagicMenu {
 	private magic: HTMLElement | null = null;
-	private spells: HTMLElement | null = null;
+	private list: HTMLElement | null = null;
 	private open = false;
 	private putAway = 0;
 
-	constructor(
-		private readonly board: HTMLElement,
-		private readonly spellNames: string[],
-		// Whether there is mana enough to cast a spell
-		private readonly canCast: () => boolean,
-		private readonly onCast: (spell: string) => void,
-	) {}
+	constructor(private readonly panel: HTMLElement, private readonly options: MagicOptions) {}
 
-	// The mana: the button fills up, and glows once it is full. The button comes up
-	// the first time.
-	setMana(current: number, total: number): void {
-		const button = this.button();
-		button.classList.toggle('full', current === total);
-		(button.querySelector(':scope > .inner > div') as HTMLElement).style.height = Math.ceil(current / total * 100) + '%';
-	}
-
-	// Something else was pressed: the spells close
-	close(): void {
-		this.toggle(null);
+	// The mana, also in words: the button fills up, and glows once it is full. The
+	// button comes up the first time.
+	setMana(current: number, total: number, label = ''): void {
+		const magic = this.card();
+		magic.dataset.label = label;
+		magic.querySelector(':scope > .button')?.classList.toggle('full', current === total);
+		(magic.querySelector('.inner > div') as HTMLElement).style.height = Math.ceil(current / total * 100) + '%';
 	}
 
 	isOpen(): boolean {
 		return this.open;
 	}
 
-	// Opens the spells around the button, or closes them
-	private toggle(button: HTMLElement | null): void {
-		let wasOpen = false;
-		if (this.open) {
-			wasOpen = button !== null && button.classList.contains('open');
-			this.magic?.querySelectorAll('.button.open').forEach((open) => open.classList.remove('open'));
-			const spells = this.spellList();
-			this.putAway = window.setTimeout(() => spells.remove(), CLOSE_MS);
-			this.open = false;
+	close(): void {
+		if (!this.open) {
+			return;
 		}
-		if (button !== null && !wasOpen && this.canCast()) {
-			clearTimeout(this.putAway);
-			const spells = this.spellList();
-			button.append(spells);
-			settle(spells);
-			button.classList.add('open');
-			this.open = true;
-		}
+		this.open = false;
+		this.card().classList.remove('open');
+		const list = this.list;
+		this.putAway = window.setTimeout(() => list?.remove(), CLOSE_MS);
+		PRESS.forEach((type) => document.removeEventListener(type, this.elsewhere, true));
+		this.options.onClose?.();
 	}
 
-	private button(): HTMLElement {
-		if (this.magic === null) {
-			const magic = this.magic = element('div', 'hidden magic',
-				element('div', 'button litBorder', element('div', 'inner', element('div'))));
-			this.board.append(magic);
-			setTimeout(() => magic.classList.remove('hidden'), SHOW_MS);
-			onPress(magic, (event) => {
-				const button = pressedIn(magic, event, '.button');
-				if (button === null) {
-					return;
-				}
-				const spell = pressedIn(magic, event, '.spell');
-				if (spell !== null) {
-					// The spells fading away cannot be cast
-					if (!this.open) {
-						return false;
-					}
-					this.onCast(spell.dataset.spell ?? '');
-				}
-				this.toggle(button);
-				return false;
-			});
-		}
-		return this.magic.querySelector(':scope > .button') as HTMLElement;
-	}
-
-	private spellList(): HTMLElement {
-		if (this.spells === null) {
-			this.spells = element('div', 'spells', ...this.spellNames.map((name) => {
-				const spell = element('div', name + ' litBorder spell');
+	// The list opens beside the button
+	private show(): void {
+		clearTimeout(this.putAway);
+		this.list?.remove();
+		const canCast = this.options.canCast();
+		this.list = element('div', 'spells' + (canCast ? '' : ' waiting'),
+			element('div', 'spellHint', this.options.hint(canCast)),
+			...this.options.spells().map(({ name, label, text }) => {
+				const spell = element('div', 'spell', element('div', 'spellIcon ' + name),
+					element('div', 'spellName', label), element('div', 'spellText', text));
 				spell.dataset.spell = name;
 				return spell;
 			}));
+		this.card().append(this.list);
+		// Over the button, or under it where the list would leave the window at the top
+		this.list.classList.toggle('under', this.list.getBoundingClientRect().top < 0);
+		settle(this.list);
+		this.card().classList.add('open');
+		this.open = true;
+		PRESS.forEach((type) => document.addEventListener(type, this.elsewhere, true));
+		this.options.onOpen?.();
+	}
+
+	// Something else was pressed: the list closes
+	private readonly elsewhere = (event: Event): void => {
+		if (!(event.target instanceof Node && this.card().contains(event.target))) {
+			this.close();
 		}
-		return this.spells;
+	};
+
+	private card(): HTMLElement {
+		if (this.magic === null) {
+			const magic = this.magic = element('div', 'hidden magic',
+				element('div', 'button litBorder', element('div', 'inner', element('div'))));
+			this.panel.append(magic);
+			setTimeout(() => magic.classList.remove('hidden'), SHOW_MS);
+			onPress(magic, (event) => {
+				const spell = pressedIn(magic, event, '.spell');
+				if (spell !== null) {
+					// The spells of a list fading away cannot be cast
+					if (this.open && this.options.canCast()) {
+						this.close();
+						this.options.onCast(spell.dataset.spell ?? '');
+					}
+				} else if (this.open) {
+					this.close();
+				} else {
+					this.show();
+				}
+				return false;
+			}, ['click']);
+		}
+		return this.magic;
 	}
 }
 
@@ -104,7 +123,7 @@ export class MagicMenu {
 export class LastingEffects {
 	private column: HTMLElement | null = null;
 
-	constructor(private readonly board: HTMLElement) {}
+	constructor(private readonly panel: HTMLElement) {}
 
 	// An effect starts, or starts over: its icon shows until it is over, flashing at the end
 	add(className: string, duration: number): void {
@@ -124,7 +143,7 @@ export class LastingEffects {
 	private states(): HTMLElement {
 		if (this.column === null) {
 			this.column = element('div', 'states');
-			this.board.append(this.column);
+			this.panel.append(this.column);
 		}
 		return this.column;
 	}

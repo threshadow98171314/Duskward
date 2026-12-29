@@ -10,9 +10,12 @@ var sliders = null;
 export default {
 	init: function() {
 		if(sliders) {
-			sliders.remove();
+			sliders.element.remove();
 		}
-		sliders = new VolumeSliders(function(volume, level) {
+		sliders = new VolumeSliders(Graphics.getText('VOLUME'), {
+			music: Graphics.getText('VOLUME_MUSIC'),
+			effects: Graphics.getText('VOLUME_EFFECTS')
+		}, function(volume, level) {
 			E.trigger(volume == 'music' ? 'setMusicVolume' : 'setEffectsVolume', [level]);
 		});
 		Graphics.addToMenu(sliders.element);

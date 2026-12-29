@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SPRITES } from '../src/content/sprites.ts';
+import { DarknessView } from '../src/render/darkness.ts';
 import { EffectsView } from '../src/render/effects.ts';
 
 // The effects, without a canvas to draw on (as in these tests), on a clock the test moves
@@ -103,8 +104,21 @@ describe('the effects', () => {
 		expect(view.particles[0]).toMatchObject({ x: 332, y: 324, colour: '#7c5840' });
 	});
 
-	it('let night fall over the ground, lit by the keeper’s lantern and the village’s windows', () => {
-		const { view, clock } = effectsView();
+	it('find the icon of each item by its name', () => {
+		expect(SPRITES.items.names?.indexOf('healthPotion')).toBe(0);
+		expect(SPRITES.items.names?.indexOf('dawnHeart')).toBe(6);
+	});
+});
+
+describe('the dark of night', () => {
+	function darkness() {
+		const clock = { now: 0 };
+		const canvas = { getContext: () => null };
+		return { clock, view: new DarknessView(canvas as unknown as HTMLCanvasElement, { width: 484, height: 110 }, () => clock.now) };
+	}
+
+	it('falls over the ground, lit by the keeper’s lantern and the village’s windows', () => {
+		const { view, clock } = darkness();
 		view.setNight(true);
 		clock.now = 700;
 		expect(view.nightness()).toBeCloseTo(0.5);
@@ -118,8 +132,12 @@ describe('the effects', () => {
 		expect(lantern.reach).toBeLessThan(72 * 1.1);
 	});
 
-	it('find the icon of each item by its name', () => {
-		expect(SPRITES.items.names?.indexOf('healthPotion')).toBe(0);
-		expect(SPRITES.items.names?.indexOf('dawnHeart')).toBe(6);
+	it('is there at once in a game loaded at night, and catches up with the page before each frame', () => {
+		const { view } = darkness();
+		view.setNight(true, false);
+		expect(view.nightness()).toBe(1);
+		view.beforeDraw = () => view.setNight(false, false);
+		view.draw();
+		expect(view.nightness()).toBe(0);
 	});
 });

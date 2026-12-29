@@ -21,7 +21,7 @@ export const RESOURCES = {
 			castle: 4
 		},
 		effectDest: {
-			day: [-20, 10],
+			day: 'hearts',
 			night: 'side'
 		}
 	},
@@ -42,8 +42,8 @@ export const RESOURCES = {
 			sawmill8: 3
 		},
 		effectDest: {
-			day: [32, -20],
-			night: [-20, -15]
+			day: 'stores',
+			night: 'shield'
 		}
 	},
 	Stone: {
@@ -63,7 +63,7 @@ export const RESOURCES = {
 			blacksmith8: 3
 		},
 		effectDest: {
-			day: [32, -20],
+			day: 'stores',
 			night: 'sword'
 		}
 	},
@@ -85,7 +85,7 @@ export const RESOURCES = {
 			bricklayer4: 4
 		},
 		effectDest: {
-			day: [32, -20],
+			day: 'stores',
 			night: 'side'
 		}
 	},
@@ -107,7 +107,7 @@ export const RESOURCES = {
 			weaver4: 4
 		},
 		effectDest: {
-			day: [32, -20],
+			day: 'stores',
 			night: 'side'
 		}
 	},
@@ -119,7 +119,7 @@ export const RESOURCES = {
 		},
 		multipliers: {},
 		effectDest: {
-			day: [30, 505],
+			day: 'magic',
 			night: 'side'
 		}
 	},
@@ -136,7 +136,7 @@ export const RESOURCES = {
 		wounds: { eclipse: 25 },
 		multipliers: {},
 		effectDest: {
-			day: [32, -20],
+			day: 'stores',
 			night: 'side'
 		}
 	}

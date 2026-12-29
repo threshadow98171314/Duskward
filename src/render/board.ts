@@ -6,7 +6,8 @@
 // move the game points out nudges its two tiles towards each other. With the
 // colourblind patterns on, the special tiles wear signs as well as their colours.
 
-import { SHEETS, SPRITES, type Sprite } from '../content/sprites.ts';
+import { SPRITES, type Sprite } from '../content/sprites.ts';
+import { Surface } from './surface.ts';
 
 export interface BoardLayout {
 	rows: number;
@@ -112,9 +113,8 @@ export class BoardView {
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 
-	private readonly ctx: CanvasRenderingContext2D | null;
-	private readonly ratio: number;
-	private readonly images: Record<string, HTMLImageElement> = {};
+	private readonly surface: Surface;
+	private selectBorder: HTMLImageElement | null = null;
 	private night = false;
 	private nightSince = -Infinity;
 	private readonly kindAlpha: Record<string, Motion> = {};
@@ -128,22 +128,22 @@ export class BoardView {
 		readonly layout: BoardLayout,
 		private readonly now: () => number = () => performance.now(),
 	) {
-		this.ratio = Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		this.ctx = canvas.getContext('2d');
-		if (this.ctx !== null) {
-			const width = this.width(), height = this.height();
-			canvas.width = Math.round(width * this.ratio);
-			canvas.height = Math.round(height * this.ratio);
-			canvas.style.width = width + 'px';
-			canvas.style.height = height + 'px';
+		this.surface = new Surface(canvas, this.width(), this.height());
+		if (this.surface.ctx !== null) {
 			// Load the tiles' sheets now, so the first frames have pictures to draw
 			for (const [name, sprite] of Object.entries(SPRITES)) {
 				if (name.startsWith('tile.')) {
-					this.sheet(sprite.sheet);
+					this.surface.sheet(sprite.sheet);
 				}
 			}
-			this.images.select = this.load(SELECT_BORDER);
+			this.selectBorder = new Image();
+			this.selectBorder.src = SELECT_BORDER;
 		}
+	}
+
+	// How sharply the board is drawn
+	fit(ratio: number): void {
+		this.surface.fit(ratio);
 	}
 
 	// A tile placed at a cell; it shows at fromRow (above the board, to drop in) until it slides
@@ -303,14 +303,11 @@ export class BoardView {
 		const now = this.now();
 		this.forgetGone(now);
 		this.beforeDraw?.();
-		const ctx = this.ctx;
+		const ctx = this.surface.next();
 		if (ctx === null) {
 			return;
 		}
 		const { rows, columns, cell, pad } = this.layout;
-		ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		ctx.clearRect(0, 0, this.width(), this.height());
-		ctx.imageSmoothingEnabled = false;
 
 		// Tiles dropping in from above the board only show once they are on it
 		ctx.save();
@@ -344,11 +341,11 @@ export class BoardView {
 		ctx.translate(left + cell / 2, top + cell / 2);
 		ctx.scale(side.turn * scale, scale);
 		const picture = this.picture(tile.kind, side.night);
-		const sheet = picture === null ? undefined : this.sheet(picture.sprite.sheet);
+		const sheet = picture === null ? null : this.surface.ready(picture.sprite.sheet);
 		ctx.fillStyle = side.night ? NIGHT_FILL : DAY_FILL;
 		roundedRect(ctx, -PICTURE / 2, -PICTURE / 2, PICTURE, PICTURE, 2);
 		ctx.fill();
-		if (picture !== null && sheet !== undefined && sheet.complete && sheet.naturalWidth > 0) {
+		if (picture !== null && sheet !== null) {
 			const { sprite, row } = picture;
 			ctx.save();
 			ctx.clip();
@@ -395,8 +392,8 @@ export class BoardView {
 			roundedRect(ctx, left + (cell - box) / 2 - 1.5, top + (cell - box) / 2 - 1.5, box + 3, box + 3, 6);
 			ctx.stroke();
 		}
-		const select = this.images.select;
-		if (tile === this.selected && select !== undefined && select.complete && select.naturalWidth > 0) {
+		const select = this.selectBorder;
+		if (tile === this.selected && select !== null && select.complete && select.naturalWidth > 0) {
 			ctx.globalAlpha = alpha;
 			ctx.imageSmoothingEnabled = true;
 			ctx.drawImage(select, left, top, cell, cell);
@@ -544,20 +541,6 @@ export class BoardView {
 				this.tiles.splice(i, 1);
 			}
 		}
-	}
-
-	// A sprite sheet, loaded the first time it is needed
-	private sheet(name: string): HTMLImageElement | undefined {
-		if (this.images[name] === undefined && SHEETS[name] !== undefined) {
-			this.images[name] = this.load(SHEETS[name].file);
-		}
-		return this.images[name];
-	}
-
-	private load(file: string): HTMLImageElement {
-		const image = new Image();
-		image.src = file;
-		return image;
 	}
 
 	private width(): number {

@@ -83,7 +83,7 @@ export default {
 		if(omen.effects.length > 0) {
 			omenText += G().getText('OMEN_EFFECTS', omen.effects.map(describe).join(G().getText('LIST_JOIN')));
 		}
-		offerChoice(document.getElementById('gameContainer'), {
+		offerChoice(G().layer(), {
 			omen: { name: G().getText('OMEN', G().getText('OMEN_NAMES')[omen.id]), text: omenText },
 			note: vows && vows.length > 0 ? G().getText('VOWS_KEPT', vows.map(function(id) {
 				return G().getText('VOW_NAMES')[id];

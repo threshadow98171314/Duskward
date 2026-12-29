@@ -7,7 +7,8 @@
 // monsters (src/render/actors.ts); what it does and when is up to the field
 // (src/core/field.ts).
 
-import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { SPRITES } from '../content/sprites.ts';
+import { readySheet } from './surface.ts';
 
 export interface Point {
 	x: number;
@@ -165,7 +166,6 @@ export class DragonView {
 	// The segments of the neck and the head, and then the body, once blown apart
 	private readonly gone = [false, false, false, false];
 	private vanished = false;
-	private image: HTMLImageElement | null = null;
 
 	constructor(
 		// Where the middle of it stands, which way it faces, and where the ground is
@@ -286,7 +286,7 @@ export class DragonView {
 		if (this.vanished) {
 			return;
 		}
-		const sheet = this.sheet();
+		const sheet = readySheet(SPRITES.dragon?.sheet);
 		const body = SPRITES.dragon, neck = SPRITES.dragonneck, head = SPRITES.dragonhead;
 		if (sheet === null || body === undefined || neck === undefined || head === undefined) {
 			return;
@@ -369,17 +369,5 @@ export class DragonView {
 
 	private side(): 'left' | 'right' {
 		return this.facesRight ? 'right' : 'left';
-	}
-
-	private sheet(): HTMLImageElement | null {
-		const name = SPRITES.dragon?.sheet;
-		if (name === undefined || SHEETS[name] === undefined || typeof Image === 'undefined') {
-			return null;
-		}
-		if (this.image === null) {
-			this.image = new Image();
-			this.image.src = SHEETS[name].file;
-		}
-		return this.image.complete && this.image.naturalWidth > 0 ? this.image : null;
 	}
 }

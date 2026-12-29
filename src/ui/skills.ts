@@ -15,7 +15,7 @@ export interface SkillButton {
 export class SkillBar {
 	private bar: HTMLElement | null = null;
 
-	constructor(private readonly board: HTMLElement, private readonly onCast: (skill: string) => void) {}
+	constructor(private readonly panel: HTMLElement, private readonly onCast: (skill: string) => void) {}
 
 	// The skills that can be cast now; the bar comes up the first time
 	setSkills(skills: SkillButton[]): void {
@@ -33,7 +33,7 @@ export class SkillBar {
 		if (this.bar === null) {
 			return;
 		}
-		(this.bar.querySelector('.duskGauge .fill') as HTMLElement).style.height = current / max * 100 + '%';
+		(this.bar.querySelector('.duskGauge .fill') as HTMLElement).style.width = current / max * 100 + '%';
 		this.bar.classList.toggle('ready', current >= max);
 	}
 
@@ -41,7 +41,7 @@ export class SkillBar {
 		if (this.bar === null) {
 			const bar = this.bar = element('div', 'duskSkills hidden',
 				element('div', 'duskGauge litBorder', element('div', 'fill')), element('div', 'skillList'));
-			this.board.append(bar);
+			this.panel.append(bar);
 			onPress(bar, (event) => {
 				const skill = pressedIn(bar, event, '.skill');
 				if (skill === null) {
@@ -49,7 +49,7 @@ export class SkillBar {
 				}
 				this.onCast(skill.dataset.skill ?? '');
 				return false;
-			}, ['click', 'touchstart']);
+			}, ['click']);
 		}
 		return this.bar;
 	}

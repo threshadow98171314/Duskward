@@ -2,7 +2,8 @@
 // sword as they wear down, the experience bar, the ward raised at dusk, and tonight's
 // omen and blessing; also the health bar of a boss, over the world. The game says
 // what each one is now; this keeps the HTML in step, with the classes the style
-// sheets know. Most pieces are made the first time they are needed.
+// sheets know, and with the numbers (data-value), which they show beside the
+// pictures. Most pieces are made the first time they are needed.
 
 import { element, settle } from './dom.ts';
 
@@ -23,17 +24,20 @@ export function heartsFor(maxHealth: number): { total: number; big: number } {
 	return total > MOST_HEARTS ? { total: MOST_HEARTS, big: total - MOST_HEARTS } : { total, big: 0 };
 }
 
-// How full each heart is, from the first, from 0 to 1. The big ones come first, and
-// health fills the hearts from the last one back.
+// How full each heart is, from 0 to 1. The big ones come first, and health fills the
+// hearts from the first one on: the last are the first to empty.
 export function heartShares(health: number, hearts: { total: number; big: number }): number[] {
-	const shares = new Array<number>(hearts.total).fill(0);
-	for (let i = hearts.total; i > 0; i--) {
-		const holds = i <= hearts.big ? 2 * HEALTH_PER_HEART : HEALTH_PER_HEART;
-		const share = Math.min(health, holds);
-		shares[i - 1] = share > 0 ? share / holds : 0;
-		health -= Math.max(0, share);
-	}
-	return shares;
+	let left = Math.max(0, health);
+	return Array.from({ length: hearts.total }, (_, i) => {
+		const holds = i < hearts.big ? 2 * HEALTH_PER_HEART : HEALTH_PER_HEART;
+		const share = Math.min(left, holds);
+		left -= share;
+		return share / holds;
+	});
+}
+
+function outOf(amount: number, max: number): string {
+	return Math.ceil(amount) + ' / ' + max;
 }
 
 type Meter = 'shield' | 'sword';
@@ -55,20 +59,15 @@ export class StatusBar {
 	private badge: HTMLElement | null = null;
 	private boss: HTMLElement | null = null;
 
-	// The board holds the status and the experience bar (or on a phone held upright,
-	// the dock below it does); the world, a boss's health
-	constructor(private readonly board: HTMLElement, private readonly world: HTMLElement) {}
-
-	// How many hearts there are
-	numHearts(): number {
-		return this.hearts.total;
-	}
+	// The keeper's panel holds the status and the experience bar; the world, a boss's health
+	constructor(private readonly panel: HTMLElement, private readonly world: HTMLElement) {}
 
 	// The keeper's health, in hearts. Hearts gained pop up one after another.
 	setHealth(health: number, maxHealth: number): void {
 		this.shown.health = [health, maxHealth];
 		this.hearts = heartsFor(maxHealth);
 		const row = this.heartsRow();
+		row.dataset.value = outOf(health, maxHealth);
 		while (row.children.length < this.hearts.total) {
 			row.append(element('div', 'heart prepop',
 				element('div', 'mask'), element('div', 'mask nightSprite'), element('div', 'bar')));
@@ -100,20 +99,19 @@ export class StatusBar {
 		this.setMeter('sword', amount, max);
 	}
 
-	// The experience bar fills towards the next level
-	setExperience(xp: number, toLevel: number): void {
+	// The experience bar fills towards the next level; beside it, the level now, in words
+	setExperience(xp: number, toLevel: number, level = ''): void {
 		this.shown.experience = [xp, toLevel];
-		let bar = this.board.querySelector<HTMLElement>(':scope > .xpBar');
+		let bar = this.panel.querySelector<HTMLElement>(':scope > .xpBar');
 		if (bar === null) {
-			bar = element('div', 'xpBar litBorder hidden',
-				element('div', 'mask'), element('div', 'nightSprite'), element('div', 'fill hidden'));
-			this.board.append(bar);
+			bar = element('div', 'xpBar hidden', element('div', 'xpTrack', element('div', 'fill hidden')));
+			this.panel.append(bar);
 		}
 		const shown = bar;
 		const fill = shown.querySelector('.fill') as HTMLElement;
-		// Upwards beside the board; across the dock on a phone (see .portrait)
-		fill.style.height = xp / toLevel * 100 + '%';
-		fill.style.setProperty('--fill', xp / toLevel * 100 + '%');
+		shown.dataset.level = level;
+		shown.dataset.value = outOf(xp, toLevel);
+		fill.style.width = xp / toLevel * 100 + '%';
 		setTimeout(() => {
 			shown.classList.remove('hidden');
 			fill.classList.remove('hidden');
@@ -126,11 +124,11 @@ export class StatusBar {
 		const status = this.status();
 		let ward = status.querySelector<HTMLElement>(':scope > .ward');
 		if (ward === null) {
-			ward = element('div', 'ward hidden', element('div', 'fill'), element('div', 'wardValue'));
+			ward = element('div', 'ward hidden', element('div', 'fill'));
 			status.append(ward);
 		}
 		(ward.querySelector('.fill') as HTMLElement).style.height = (max > 0 ? current / max * 100 : 0) + '%';
-		(ward.querySelector('.wardValue') as HTMLElement).textContent = String(current);
+		ward.dataset.value = String(Math.ceil(current));
 		ward.classList.toggle('hidden', !(current > 0));
 	}
 
@@ -175,7 +173,7 @@ export class StatusBar {
 	private status(): HTMLElement {
 		if (this.container === null) {
 			this.container = element('div', 'statusContainer', element('div', 'hearts'));
-			this.board.append(this.container);
+			this.panel.append(this.container);
 		}
 		return this.container;
 	}
@@ -195,6 +193,7 @@ export class StatusBar {
 		}
 		const shown = meter;
 		const fill = shown.firstElementChild as HTMLElement;
+		shown.dataset.value = String(Math.ceil(amount));
 		if (amount > 0) {
 			if (shown.classList.contains('prepop')) {
 				setTimeout(() => {

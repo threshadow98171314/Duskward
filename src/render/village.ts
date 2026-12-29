@@ -7,8 +7,9 @@
 // duskshards gathered in the tower. By night the buildings and the stockpile fade
 // into the dark. The game says what happens to each building; the view animates it.
 
-import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { SPRITES } from '../content/sprites.ts';
 import { DARK_INK, drawPattern, inkFor } from './patterns.ts';
+import { Surface } from './surface.ts';
 
 export interface VillageSize {
 	width: number;
@@ -191,9 +192,7 @@ export class VillageView {
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 
-	private readonly ctx: CanvasRenderingContext2D | null;
-	private readonly ratio: number;
-	private readonly images: Record<string, HTMLImageElement> = {};
+	private readonly surface: Surface;
 	private readonly buildings = new Map<object, Drawn>();
 	private priority: object | null = null;
 	private next: object | null = null;
@@ -215,14 +214,12 @@ export class VillageView {
 		readonly size: VillageSize,
 		private readonly now: () => number = () => performance.now(),
 	) {
-		this.ratio = Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		this.ctx = canvas.getContext('2d');
-		if (this.ctx !== null) {
-			canvas.width = Math.round(size.width * this.ratio);
-			canvas.height = Math.round(size.height * this.ratio);
-			canvas.style.width = size.width + 'px';
-			canvas.style.height = size.height + 'px';
-		}
+		this.surface = new Surface(canvas, size.width, size.height);
+	}
+
+	// How sharply the village is drawn
+	fit(ratio: number): void {
+		this.surface.fit(ratio);
 	}
 
 	// A building appears: standing if it has been raised, otherwise still underground
@@ -233,7 +230,7 @@ export class VillageView {
 			rise: still(building.standing ? height : 0), lift: still(0),
 			costs: building.standing ? null : [], barsShownSince: null, barsSink: still(0), upgrade: null, sunk: false,
 		});
-		this.sheet(SPRITES[building.sprite]?.sheet);
+		this.surface.sheet(SPRITES[building.sprite]?.sheet);
 	}
 
 	remove(key: object): void {
@@ -354,7 +351,7 @@ export class VillageView {
 	setShards(count: number, x: number): void {
 		this.shards = { count, x };
 		if (count > 0) {
-			this.sheet(SPRITES.gem?.sheet);
+			this.surface.sheet(SPRITES.gem?.sheet);
 		}
 	}
 
@@ -534,14 +531,11 @@ export class VillageView {
 		this.beforeDraw?.();
 		const now = this.now();
 		this.followPile(now);
-		const ctx = this.ctx;
+		const ctx = this.surface.next();
 		if (ctx === null) {
 			return;
 		}
 		const day = 1 - this.nightness();
-		ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		ctx.clearRect(0, 0, this.size.width, this.size.height);
-		ctx.imageSmoothingEnabled = false;
 		if (day > 0) {
 			ctx.globalAlpha = day;
 			for (const [key, building] of this.buildings) {
@@ -608,7 +602,7 @@ export class VillageView {
 	private drawShards(ctx: CanvasRenderingContext2D, now: number): void {
 		const shards = this.shardsAt(now);
 		const sprite = SPRITES.gem;
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (shards === null || sprite === undefined || sheet === null) {
 			return;
 		}
@@ -618,7 +612,7 @@ export class VillageView {
 
 	private drawBuilding(ctx: CanvasRenderingContext2D, key: object, building: Drawn): void {
 		const sprite = SPRITES[building.sprite];
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		const place = this.placeOf(key);
 		if (sprite === undefined || sheet === null || place === null || place.top >= this.size.height) {
 			return;
@@ -634,7 +628,7 @@ export class VillageView {
 		const building = this.next === null ? undefined : this.buildings.get(this.next);
 		const place = this.next === null ? null : this.outlineOf(this.next);
 		const sprite = building === undefined ? undefined : SPRITES[building.sprite];
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (building === undefined || place === null || sprite === undefined || sheet === null) {
 			return;
 		}
@@ -710,7 +704,7 @@ export class VillageView {
 	private drawStar(ctx: CanvasRenderingContext2D, now: number): void {
 		const building = this.priority === null ? undefined : this.buildings.get(this.priority);
 		const sprite = SPRITES.star;
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (building === undefined || sprite === undefined || sheet === null) {
 			return;
 		}
@@ -725,22 +719,5 @@ export class VillageView {
 		const height = SPRITES[building.sprite]?.height ?? 0;
 		const to = building.sunk ? -height : building.upgrade !== null ? LIFT : 0;
 		building.lift = { from: at(building.lift, now), to, start: now, duration: building.sunk ? SINK_MS : LIFT_MS };
-	}
-
-	private ready(name: string | undefined): HTMLImageElement | null {
-		const image = this.sheet(name);
-		return image !== undefined && image.complete && image.naturalWidth > 0 ? image : null;
-	}
-
-	private sheet(name: string | undefined): HTMLImageElement | undefined {
-		if (name === undefined || this.ctx === null) {
-			return undefined;
-		}
-		if (this.images[name] === undefined && SHEETS[name] !== undefined) {
-			const image = new Image();
-			image.src = SHEETS[name].file;
-			this.images[name] = image;
-		}
-		return this.images[name];
 	}
 }

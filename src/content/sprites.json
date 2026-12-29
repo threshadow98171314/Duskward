@@ -433,33 +433,6 @@
 				"fill"
 			]
 		},
-		"menu": {
-			"sheet": "icons",
-			"x": 0,
-			"y": 362,
-			"width": 40,
-			"height": 40,
-			"frames": 1,
-			"rows": 2
-		},
-		"volume.music": {
-			"sheet": "icons",
-			"x": 0,
-			"y": 442,
-			"width": 35,
-			"height": 64,
-			"frames": 1,
-			"rows": 2
-		},
-		"volume.effects": {
-			"sheet": "icons",
-			"x": 0,
-			"y": 570,
-			"width": 35,
-			"height": 64,
-			"frames": 1,
-			"rows": 2
-		},
 		"medal": {
 			"sheet": "icons",
 			"x": 0,

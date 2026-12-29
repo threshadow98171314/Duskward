@@ -17,7 +17,7 @@ const texts = new TextStore('zh-TW');
 const say = (key: string, ...args: unknown[]) => texts.get(key, ...(args as [])) as string;
 const story = (id: string) => (texts.get('STORY') as Record<string, string>)[id] ?? (texts.get('JOURNAL') as Record<string, string>)[id];
 
-const box = () => document.querySelector('#gameContainer > .journal') as HTMLElement | null;
+const box = () => document.querySelector('#hud > .journal') as HTMLElement | null;
 const words = () => box()?.querySelector('.journalText')?.textContent ?? null;
 const ring = () => document.querySelector('.coachRing') as HTMLElement;
 
@@ -34,7 +34,7 @@ describe('the first day, shown step by step', () => {
 
 	beforeEach(() => {
 		vi.useFakeTimers();
-		document.body.innerHTML = '<div id="gameContainer"></div><div class="hearts"></div><canvas class="boardCanvas"></canvas>';
+		document.body.innerHTML = '<div id="gameContainer"></div><div id="hud"><div class="clockCard"></div></div><div class="hearts"></div><canvas class="boardCanvas"></canvas>';
 		vi.spyOn(Graphics, 'getText').mockImplementation((...args: unknown[]) => texts.get(...(args as [string])));
 		vi.spyOn(Graphics, 'getLocale').mockReturnValue('zh-TW');
 		hinted = [];
@@ -110,6 +110,8 @@ describe('the first day, shown step by step', () => {
 		vi.advanceTimersByTime(500);
 		expect(Tutorial.step()).toBe('sun');
 		expect(words()).toBe(say('TUTORIAL_SUN', 12));
+		// Said beside the board as well as shown by the sun
+		expect(ring().classList.contains('hidden')).toBe(false);
 		press('.coachNext');
 
 		// Then it waits for the night
@@ -119,7 +121,8 @@ describe('the first day, shown step by step', () => {
 		EventManager.trigger('phaseChange', [true]);
 		expect(words()).toBe(say('TUTORIAL_NIGHT'));
 		press('.coachNext');
-		expect(words()).toBe(say('TUTORIAL_END'));
+		// With a finger rather than a mouse, as here
+		expect(words()).toBe(say('TUTORIAL_END') + say('TUTORIAL_END_TOUCH'));
 		press('.coachNext');
 		expect(Tutorial.step()).toBeNull();
 		expect(box()).toBeNull();

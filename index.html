@@ -13,7 +13,7 @@
 			Licensed under the Mozilla Public License 2.0
 		 -->
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>Duskward</title>
 		<meta itemprop="description" name="description" property="og:description" content="Match. Build. Survive.">
 		<meta itemprop="image" property="og:image" content="/img/badge.png" />
@@ -28,6 +28,7 @@
 		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 		<link rel="stylesheet" type="text/css" href="/css/main.css" />
 		<link rel="stylesheet" type="text/css" href="/css/duskward.css" />
+		<link rel="stylesheet" type="text/css" href="/css/layout.css" />
 		<script type="module" src="/src/app/main.js"></script>
 		<script nomodule>
 			// Browsers without ES modules cannot run the game
@@ -50,7 +51,10 @@
 	</head>
 	<body class="titleScreen">
 		<div id="test" nodeploy></div>
-		<div id="pauseIcon"></div>
+		<div id="debug" nodeploy></div>
+		<!-- The game: the land, the world and the board -->
+		<div id="gameContainer"></div>
+		<!-- The title, over the land -->
 		<div id="loadingScreen">
 			<div class="saveSpinner">
 				<div></div>
@@ -63,23 +67,7 @@
 				<div></div>
 			</div>
 		</div>
-		<div id="gameContainer"></div>
-		<div class="menuBar litBorder">
-			<div id="debug" style="position:absolute;top:5px;left:100px;" nodeploy></div>
-			<div class="saveSpinner">
-				<div></div>
-				<div></div>
-				<div></div>
-				<div></div>
-				<div></div>
-				<div></div>
-				<div></div>
-				<div></div>
-			</div>
-			<span class="menuHeading"></span>
-			<div class="menuBtn litBorder">
-				<div class="nightSprite"></div>
-			</div>
-		</div>
+		<!-- The interface around the game (src/app/graphics/hud.js) -->
+		<div id="hud"></div>
 	</body>
 </html>

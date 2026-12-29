@@ -3,9 +3,11 @@
 // moon (with the bite the Eclipse has taken out of the sun), clouds drifting across
 // it, the distant mountains the sun sets behind and the nearer hills at their feet,
 // and the lights the village keeps burning through the night. Night and dusk fade in
-// and out; the game says where the sun or moon is headed.
+// and out; the game says where the sun or moon is headed. The sky, the clouds and the
+// land go on past the village as far as the canvas shows (see ./surface.ts).
 
-import { SHEETS, SPRITES } from '../content/sprites.ts';
+import { SPRITES } from '../content/sprites.ts';
+import { Surface, type Margins } from './surface.ts';
 
 export interface SkySize {
 	width: number;
@@ -20,8 +22,18 @@ interface Motion {
 }
 
 const FADE_MS = 1400;
+// The clouds only drift and the village's lights only flicker, so a calm sky is drawn
+// this often; every frame is drawn while the sun is on its way or night or dusk falls
+const CALM_MS = 66;
 const DAY_SKY = [188, 221, 233];
 const NIGHT_SKY = [26, 20, 51];
+// Higher up, above the village's part of the sky, its colour deepens, until this far
+// up; and dusk colours the sky from this far up. Everything above the village is at
+// a height of its own, so that nothing moves as the sky shows more or less of it.
+const HIGH_DAY = 'rgba(104, 164, 204, 0.6)';
+const HIGH_NIGHT = 'rgba(8, 6, 22, 0.6)';
+const HEIGHTS = 260;
+const DUSK_HEIGHTS = 220;
 // The bite out of the sun: a disc of the Eclipse's black creeping across its face
 const BITE_RADIUS = 11;
 // The village's lights: a small window and its glow, a little above the ground
@@ -39,6 +51,16 @@ const CLOUDS = [
 ];
 // The clouds' heights are for a sky this tall; a taller one spreads them out
 const CLOUDS_SKY = 110;
+// A sky wider than the village's part has the same clouds again, this far along and
+// up or down; and there are more of them this far above it, the furthest off
+const CLOUDS_ALONG = 437;
+const CLOUDS_UP = [0, -4, 5, -7];
+const HIGH_CLOUDS = [
+	{ frame: 0, up: 44, speed: 2.6, from: 20 },
+	{ frame: 2, up: 104, speed: 2, from: 210 },
+	{ frame: 1, up: 178, speed: 1.6, from: 90 },
+	{ frame: 2, up: 262, speed: 1.2, from: 330 },
+];
 
 // By night the clouds all but fade
 const NIGHT_CLOUDS = 0.35;
@@ -62,9 +84,7 @@ export class SkyView {
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 
-	private readonly ctx: CanvasRenderingContext2D | null;
-	private readonly ratio: number;
-	private readonly images: Record<string, HTMLImageElement> = {};
+	private readonly surface: Surface;
 	private night = false;
 	private nightSince = -Infinity;
 	private dusk = false;
@@ -77,29 +97,32 @@ export class SkyView {
 	private bite = 0;
 	private lights: number[] = [];
 	// The ridges, tiled across the sky by day and darkened for the night
-	private readonly strips: Record<string, { day: CanvasImageSource; night: CanvasImageSource }> = {};
+	private strips: Record<string, { left: number; day: CanvasImageSource; night: CanvasImageSource }> = {};
 	private frame = 0;
+	private drawnAt = -Infinity;
 
 	constructor(
 		canvas: HTMLCanvasElement,
 		readonly size: SkySize,
 		private readonly now: () => number = () => performance.now(),
 	) {
-		this.ratio = Math.max(1, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
+		this.surface = new Surface(canvas, size.width, size.height);
 		// Below the horizon until it rises
 		const sunWidth = SPRITES.sun?.width ?? 30;
 		this.sunX = { from: sunWidth / 2, to: sunWidth / 2, start: 0, duration: 0 };
 		this.sunY = { from: size.height + 10, to: size.height + 10, start: 0, duration: 0 };
-		this.ctx = canvas.getContext('2d');
-		if (this.ctx !== null) {
-			canvas.width = Math.round(size.width * this.ratio);
-			canvas.height = Math.round(size.height * this.ratio);
-			canvas.style.width = size.width + 'px';
-			canvas.style.height = size.height + 'px';
+		if (this.surface.ctx !== null) {
 			for (const name of ['sun', 'stars', 'clouds', ...RIDGES]) {
-				this.sheet(SPRITES[name]?.sheet);
+				this.surface.sheet(SPRITES[name]?.sheet);
 			}
 		}
+	}
+
+	// How sharply the sky is drawn, and how far it goes on past the village's part of it
+	fit(ratio: number, margins: Margins): void {
+		this.surface.fit(ratio, margins);
+		this.strips = {};
+		this.drawnAt = -Infinity;
 	}
 
 	setNight(night: boolean, fade = true): void {
@@ -125,6 +148,9 @@ export class SkyView {
 
 	// Which face shows (0 the sun, 1 the moon) and its frame
 	showSun(face: number, frame: number): void {
+		if (face !== this.face || frame !== this.frameNumber || !this.shown) {
+			this.drawnAt = -Infinity;
+		}
 		this.face = face;
 		this.frameNumber = frame;
 		this.shown = true;
@@ -145,13 +171,26 @@ export class SkyView {
 		return this.lights.slice();
 	}
 
-	// Where a cloud is now: its left edge, wrapping round once it has drifted off the sky
+	// Where a cloud is now: its left edge, wrapping round once it has drifted off the
+	// sky. The clouds go on past the first ones for a sky wider than the village's part.
 	cloudAt(index: number, now: number): { x: number; y: number } {
-		const cloud = CLOUDS[index];
+		const cloud = CLOUDS[index % CLOUDS.length], again = Math.floor(index / CLOUDS.length);
+		const y = cloud.y + CLOUDS_UP[again % CLOUDS_UP.length];
+		return { x: this.driftOf(cloud.from + again * CLOUDS_ALONG, cloud.speed, now), y: Math.round(y * this.size.height / CLOUDS_SKY) };
+	}
+
+	// How many clouds the sky has at the village's height
+	cloudCount(): number {
+		return CLOUDS.length * Math.ceil(this.surface.shown().width / this.size.width);
+	}
+
+	// Where a cloud that started somewhere has drifted to
+	private driftOf(from: number, speed: number, now: number): number {
 		const width = SPRITES.clouds?.width ?? 0;
-		const span = this.size.width + width;
-		const along = ((cloud.from + width + cloud.speed * now / 1000) % span + span) % span;
-		return { x: along - width, y: Math.round(cloud.y * this.size.height / CLOUDS_SKY) };
+		const { left, width: across } = this.surface.shown();
+		const span = across + width;
+		const along = ((from - left + width + speed * now / 1000) % span + span) % span;
+		return along - width + left;
 	}
 
 	// How far night has fallen, and dusk: from 0 to 1
@@ -184,10 +223,20 @@ export class SkyView {
 	start(): void {
 		this.stop();
 		const step = () => {
-			this.draw();
+			this.beforeDraw?.();
+			if (this.due()) {
+				this.draw();
+			}
 			this.frame = requestAnimationFrame(step);
 		};
 		this.frame = requestAnimationFrame(step);
+	}
+
+	// Whether the sky has changed enough since it was last drawn to be drawn again
+	due(): boolean {
+		const now = this.now();
+		const moving = now < this.sunX.start + this.sunX.duration || now < this.sunY.start + this.sunY.duration;
+		return moving || now - this.nightSince < FADE_MS || now - this.duskSince < FADE_MS || now - this.drawnAt >= CALM_MS;
 	}
 
 	stop(): void {
@@ -196,28 +245,28 @@ export class SkyView {
 
 	draw(): void {
 		this.beforeDraw?.();
-		const ctx = this.ctx;
+		const ctx = this.surface.next();
 		if (ctx === null) {
 			return;
 		}
 		const now = this.now();
-		const { width, height } = this.size;
+		this.drawnAt = now;
+		const sky = this.surface.shown();
 		const night = this.nightness();
-		ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-		ctx.imageSmoothingEnabled = false;
-		ctx.globalAlpha = 1;
 
-		// The sky, its glow towards the horizon, and the stars by night
+		// The sky, deeper the higher it goes, its glow towards the horizon, and the stars by night
 		ctx.fillStyle = mix(DAY_SKY, NIGHT_SKY, night);
-		ctx.fillRect(0, 0, width, height);
+		ctx.fillRect(sky.left, sky.top, sky.width, sky.height);
+		this.fillHeights(ctx, HIGH_DAY, 1 - night);
+		this.fillHeights(ctx, HIGH_NIGHT, night);
 		this.fillGlow(ctx, 0.3, 'rgba(255, 236, 205, 0.75)', 1 - night);
-		const stars = this.ready(SPRITES.stars?.sheet);
+		const stars = this.surface.ready(SPRITES.stars?.sheet);
 		if (stars !== null && night > 0) {
 			const pattern = ctx.createPattern(stars, 'repeat');
 			if (pattern !== null) {
 				ctx.globalAlpha = night;
 				ctx.fillStyle = pattern;
-				ctx.fillRect(0, 0, width, height);
+				ctx.fillRect(sky.left, sky.top, sky.width, sky.height);
 				ctx.globalAlpha = 1;
 			}
 		}
@@ -226,14 +275,14 @@ export class SkyView {
 		// Dusk sets the sky on fire
 		const dusk = this.duskness();
 		if (dusk > 0) {
-			const glow = ctx.createLinearGradient(0, 0, 0, height);
+			const glow = ctx.createLinearGradient(0, -DUSK_HEIGHTS, 0, this.size.height);
 			glow.addColorStop(0, '#6b4a8c');
 			glow.addColorStop(0.45, '#c8607a');
 			glow.addColorStop(0.8, '#f29a3a');
 			glow.addColorStop(1, '#ffd27a');
 			ctx.globalAlpha = 0.85 * dusk;
 			ctx.fillStyle = glow;
-			ctx.fillRect(0, 0, width, height);
+			ctx.fillRect(sky.left, sky.top, sky.width, sky.height);
 			ctx.globalAlpha = 1;
 		}
 
@@ -250,18 +299,35 @@ export class SkyView {
 		if (alpha <= 0) {
 			return;
 		}
+		const { left, width } = this.surface.shown();
 		const glow = ctx.createLinearGradient(0, 0, 0, this.size.height);
 		glow.addColorStop(from, colour.replace(/[\d.]+\)$/, '0)'));
 		glow.addColorStop(1, colour);
 		ctx.globalAlpha = alpha;
 		ctx.fillStyle = glow;
-		ctx.fillRect(0, 0, this.size.width, this.size.height);
+		ctx.fillRect(left, 0, width, this.size.height);
+		ctx.globalAlpha = 1;
+	}
+
+	// The colour of the heights, fading out where the village's part of the sky begins to glow
+	private fillHeights(ctx: CanvasRenderingContext2D, colour: string, alpha: number): void {
+		const { left, top, width } = this.surface.shown();
+		if (alpha <= 0) {
+			return;
+		}
+		const bottom = this.size.height * 0.4;
+		const high = ctx.createLinearGradient(0, -HEIGHTS, 0, bottom);
+		high.addColorStop(0, colour);
+		high.addColorStop(1, colour.replace(/[\d.]+\)$/, '0)'));
+		ctx.globalAlpha = alpha;
+		ctx.fillStyle = high;
+		ctx.fillRect(left, top, width, bottom - top);
 		ctx.globalAlpha = 1;
 	}
 
 	private drawSun(ctx: CanvasRenderingContext2D, now: number): void {
 		const sprite = SPRITES.sun;
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (!this.shown || sprite === undefined || sheet === null) {
 			return;
 		}
@@ -290,16 +356,27 @@ export class SkyView {
 
 	private drawClouds(ctx: CanvasRenderingContext2D, now: number, night: number): void {
 		const sprite = SPRITES.clouds;
-		const sheet = this.ready(sprite?.sheet);
+		const sheet = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || sheet === null) {
 			return;
 		}
-		ctx.globalAlpha = 1 - (1 - NIGHT_CLOUDS) * night;
-		CLOUDS.forEach((cloud, i) => {
+		const draw = (frame: number, x: number, y: number) => {
+			ctx.drawImage(sheet, sprite.x + frame * sprite.width, sprite.y, sprite.width, sprite.height,
+				Math.round(x), y, sprite.width, sprite.height);
+		};
+		const shown = 1 - (1 - NIGHT_CLOUDS) * night;
+		const { top, width } = this.surface.shown();
+		ctx.globalAlpha = 0.7 * shown;
+		for (const cloud of HIGH_CLOUDS.filter(({ up }) => sprite.height - up > top)) {
+			for (let along = 0; along < width; along += this.size.width) {
+				draw(cloud.frame, this.driftOf(cloud.from + along * 0.9, cloud.speed, now), -cloud.up);
+			}
+		}
+		ctx.globalAlpha = shown;
+		for (let i = 0; i < this.cloudCount(); i++) {
 			const place = this.cloudAt(i, now);
-			ctx.drawImage(sheet, sprite.x + cloud.frame * sprite.width, sprite.y, sprite.width, sprite.height,
-				Math.round(place.x), place.y, sprite.width, sprite.height);
-		});
+			draw(CLOUDS[i % CLOUDS.length].frame, place.x, place.y);
+		}
 		ctx.globalAlpha = 1;
 	}
 
@@ -312,11 +389,11 @@ export class SkyView {
 		}
 		const top = this.size.height - sprite.height;
 		if (night < 1) {
-			ctx.drawImage(strip.day, 0, top);
+			ctx.drawImage(strip.day, strip.left, top);
 		}
 		if (night > 0) {
 			ctx.globalAlpha = night;
-			ctx.drawImage(strip.night, 0, top);
+			ctx.drawImage(strip.night, strip.left, top);
 			ctx.globalAlpha = 1;
 		}
 	}
@@ -343,25 +420,38 @@ export class SkyView {
 		ctx.globalAlpha = 1;
 	}
 
-	// A ridge tiled across the sky, once by day and once darkened for the night
-	private ridgeStrips(name: string): { day: CanvasImageSource; night: CanvasImageSource } | null {
+	// A ridge tiled across the sky, once by day and once darkened for the night. Every
+	// other piece is turned round, so that the same peaks do not come by so often; a
+	// piece meets the one turned round at the same edge, so no seam shows.
+	private ridgeStrips(name: string): { left: number; day: CanvasImageSource; night: CanvasImageSource } | null {
 		if (this.strips[name] !== undefined) {
 			return this.strips[name];
 		}
 		const sprite = SPRITES[name];
-		const image = this.ready(sprite?.sheet);
+		const image = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || image === null || typeof document === 'undefined') {
 			return null;
 		}
+		const sky = this.surface.shown();
+		// From the piece the left edge of the sky falls in, counting from the village's
+		const first = Math.floor(sky.left / sprite.width);
+		const left = first * sprite.width;
 		const strip = (darken: boolean): HTMLCanvasElement => {
 			const canvas = document.createElement('canvas');
-			canvas.width = this.size.width;
+			canvas.width = Math.ceil(sky.left + sky.width - left);
 			canvas.height = sprite.height;
 			const ctx = canvas.getContext('2d');
 			if (ctx !== null) {
 				ctx.imageSmoothingEnabled = false;
-				for (let x = 0; x < this.size.width; x += sprite.width) {
-					ctx.drawImage(image, sprite.x, sprite.y, sprite.width, sprite.height, x, 0, sprite.width, sprite.height);
+				for (let piece = first; piece * sprite.width - left < canvas.width; piece++) {
+					ctx.save();
+					ctx.translate(piece * sprite.width - left, 0);
+					if (piece % 2 !== 0) {
+						ctx.translate(sprite.width, 0);
+						ctx.scale(-1, 1);
+					}
+					ctx.drawImage(image, sprite.x, sprite.y, sprite.width, sprite.height, 0, 0, sprite.width, sprite.height);
+					ctx.restore();
 				}
 				if (darken) {
 					// Only where the ridge is, so the sky shows above it
@@ -372,25 +462,7 @@ export class SkyView {
 			}
 			return canvas;
 		};
-		this.strips[name] = { day: strip(false), night: strip(true) };
+		this.strips[name] = { left, day: strip(false), night: strip(true) };
 		return this.strips[name];
-	}
-
-	// A sheet once it has loaded, or null
-	private ready(name: string | undefined): HTMLImageElement | null {
-		const image = this.sheet(name);
-		return image !== undefined && image.complete && image.naturalWidth > 0 ? image : null;
-	}
-
-	private sheet(name: string | undefined): HTMLImageElement | undefined {
-		if (name === undefined) {
-			return undefined;
-		}
-		if (this.images[name] === undefined && SHEETS[name] !== undefined) {
-			const image = new Image();
-			image.src = SHEETS[name].file;
-			this.images[name] = image;
-		}
-		return this.images[name];
 	}
 }

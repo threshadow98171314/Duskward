@@ -52,7 +52,7 @@ interface SlotButton {
 // A slot takes this long to turn over, and the screen to fade
 const FLIP_MS = 500;
 const FADE_MS = 1000;
-const TAP = ['click', 'touchstart'];
+const TAP = ['click'];
 
 export class TitleScreen {
 	private list: HTMLElement | null = null;
@@ -135,8 +135,7 @@ export class TitleScreen {
 				{ name: 'delete', title: this.texts.delete, press: () => this.askToDelete(slot, back, index) },
 			]));
 		}
-		// The back only shows a code; pressing it starts nothing. A tap on a phone is a
-		// touch and then a click, and the game starts only once.
+		// The back only shows a code; pressing it starts nothing
 		onPress(slot, (event) => {
 			if (event.target instanceof Element && event.target.closest('.infoSide') !== null) {
 				return;

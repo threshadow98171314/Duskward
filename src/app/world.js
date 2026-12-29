@@ -29,9 +29,6 @@ import { CONSEQUENCES } from '../content/story.ts';
 import { consequences } from '../core/story.ts';
 import { FEWEST_DAY_MOVES } from '../core/vows.ts';
 
-// How often a change of phase looks whether the first sun is up yet
-var SUNRISE_WAIT = 250;
-
 var hasteTick = false;
 var dude = null;
 // Where the keeper and the monsters are and what they are doing (src/core/field.ts)
@@ -1043,17 +1040,6 @@ function harvest(amount) {
 
 function phaseTransition() {
 	inTransition = true;
-	if(celestial == null) {
-		// A spell can turn the day before the first sun is up, just after a game is
-		// loaded: it waits for the sun
-		var today = clock;
-		setTimeout(function() {
-			if(clock == today) {
-				phaseTransition();
-			}
-		}, SUNRISE_WAIT);
-		return;
-	}
 	Graphics.phaseTransition(celestial, function() {
 		inTransition = false;
 	});

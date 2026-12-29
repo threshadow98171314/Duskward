@@ -5,6 +5,8 @@
 // (src/render/actors.ts); the rays and the shadow of its strikes fly over the world
 // with the effects (src/render/effects.ts).
 
+import { inSteps, type Pen } from './sketch.ts';
+
 export type Mood = 'gazing' | 'flare' | 'darken' | 'struck';
 
 // How it looks at a moment: how big (1 its size), how solid, how bright and how colourful
@@ -103,7 +105,7 @@ export class EclipseView {
 		return look;
 	}
 
-	draw(ctx: CanvasRenderingContext2D): void {
+	draw(pen: Pen): void {
 		const now = this.now();
 		const look = this.look(now);
 		if (look.alpha <= 0) {
@@ -111,26 +113,26 @@ export class EclipseView {
 		}
 		const { x, y } = this.centre;
 		const radius = RADIUS * look.scale;
-		ctx.save();
-		ctx.globalAlpha = look.alpha;
+		pen.save();
+		pen.globalAlpha = look.alpha;
 		// Its glow breathes in and out
-		const breath = (1 - Math.cos(2 * Math.PI * now / PULSE_MS)) / 2;
+		const breath = (1 - Math.cos(2 * Math.PI * inSteps(now) / PULSE_MS)) / 2;
 		const reach = radius * (1.6 + 0.35 * breath);
-		const glow = ctx.createRadialGradient(x, y, radius * 0.8, x, y, reach);
+		const glow = pen.createRadialGradient(x, y, radius * 0.8, x, y, reach);
 		glow.addColorStop(0, lit(GLOW, 0.45 + 0.25 * breath, look));
 		glow.addColorStop(1, lit(GLOW, 0, look));
-		ctx.fillStyle = glow;
-		ctx.beginPath();
-		ctx.arc(x, y, reach, 0, 2 * Math.PI);
-		ctx.fill();
-		const body = ctx.createRadialGradient(x, y, 0, x, y, radius * Math.SQRT2);
+		pen.fillStyle = glow;
+		pen.beginPath();
+		pen.arc(x, y, reach, 0, 2 * Math.PI);
+		pen.fill();
+		const body = pen.createRadialGradient(x, y, 0, x, y, radius * Math.SQRT2);
 		for (const [at, rgb, alpha] of RING) {
 			body.addColorStop(at, lit(rgb, alpha, look));
 		}
-		ctx.fillStyle = body;
-		ctx.beginPath();
-		ctx.arc(x, y, radius, 0, 2 * Math.PI);
-		ctx.fill();
-		ctx.restore();
+		pen.fillStyle = body;
+		pen.beginPath();
+		pen.arc(x, y, radius, 0, 2 * Math.PI);
+		pen.fill();
+		pen.restore();
 	}
 }

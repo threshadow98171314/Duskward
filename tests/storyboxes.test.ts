@@ -167,6 +167,15 @@ describe('the story boxes', () => {
 		vi.advanceTimersByTime(500);
 		expect(ends).toEqual(['closed', 'next', 'skip']);
 	});
+
+	it('have the buttons of the tutorial beside the name, and say when one is about the next building', () => {
+		const { parent, boxes } = storyBoxes();
+		const line = { speaker: 'Sera', portrait: 0, text: 'The mill is next', skip: 'Skip', next: 'Got it' };
+		boxes.enqueue(() => boxes.coach({ ...line, aboutNext: true }, () => {}));
+		const box = parent.querySelector('.coach') as HTMLElement;
+		expect([...box.querySelector('.coachHead')!.children].map((part) => part.textContent)).toEqual(['Sera', 'Skip', 'Got it']);
+		expect(box.classList.contains('aboutNext')).toBe(true);
+	});
 });
 
 describe('the choices', () => {

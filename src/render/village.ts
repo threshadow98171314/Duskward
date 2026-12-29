@@ -9,6 +9,7 @@
 
 import { SPRITES } from '../content/sprites.ts';
 import { DARK_INK, drawPattern, inkFor } from './patterns.ts';
+import type { Pen } from './sketch.ts';
 import { Surface } from './surface.ts';
 
 export interface VillageSize {
@@ -164,11 +165,11 @@ function pileFor(level: number): PileBox {
 }
 
 // A one pixel border just inside a box, in the current colour
-function border(ctx: CanvasRenderingContext2D, left: number, top: number, width: number, height: number): void {
-	ctx.fillRect(left, top, width, 1);
-	ctx.fillRect(left, top + height - 1, width, 1);
-	ctx.fillRect(left, top + 1, 1, height - 2);
-	ctx.fillRect(left + width - 1, top + 1, 1, height - 2);
+function border(pen: Pen, left: number, top: number, width: number, height: number): void {
+	pen.fillRect(left, top, width, 1);
+	pen.fillRect(left, top + height - 1, width, 1);
+	pen.fillRect(left, top + 1, 1, height - 2);
+	pen.fillRect(left + width - 1, top + 1, 1, height - 2);
 }
 
 // The colour of a kind of material for the level its tiles are at
@@ -531,27 +532,27 @@ export class VillageView {
 		this.beforeDraw?.();
 		const now = this.now();
 		this.followPile(now);
-		const ctx = this.surface.next();
-		if (ctx === null) {
-			return;
-		}
+		this.surface.show(now, (pen) => this.drawAll(pen, now));
+	}
+
+	private drawAll(pen: Pen, now: number): void {
 		const day = 1 - this.nightness();
 		if (day > 0) {
-			ctx.globalAlpha = day;
+			pen.globalAlpha = day;
 			for (const [key, building] of this.buildings) {
-				this.drawBuilding(ctx, key, building);
+				this.drawBuilding(pen, key, building);
 			}
-			this.drawOutline(ctx, now, day);
-			this.drawPile(ctx, now, day);
+			this.drawOutline(pen, now, day);
+			this.drawPile(pen, now, day);
 			for (const [key, building] of this.buildings) {
-				this.drawBars(ctx, key, building, now, day);
+				this.drawBars(pen, key, building, now, day);
 			}
-			ctx.globalAlpha = day;
-			this.drawStar(ctx, now);
+			pen.globalAlpha = day;
+			this.drawStar(pen, now);
 		}
 		// The shards stay in sight when the tower fades into the night
-		ctx.globalAlpha = 1;
-		this.drawShards(ctx, now);
+		pen.globalAlpha = 1;
+		this.drawShards(pen, now);
 	}
 
 	// The stockpile fades in when the village first has one, and its frame grows to
@@ -572,45 +573,45 @@ export class VillageView {
 	}
 
 	// The frame of the stockpile, and each block in it filled as far as it holds
-	private drawPile(ctx: CanvasRenderingContext2D, now: number, day: number): void {
+	private drawPile(pen: Pen, now: number, day: number): void {
 		const blocks = this.stockpile;
 		const alpha = day * this.pileShownAt(now);
 		if (blocks === null || alpha <= 0) {
 			return;
 		}
-		ctx.globalAlpha = alpha;
+		pen.globalAlpha = alpha;
 		const frame = this.pileFrame(now);
-		ctx.fillStyle = 'black';
-		border(ctx, frame.left, frame.top, frame.width + 2, frame.height + 2);
+		pen.fillStyle = 'black';
+		border(pen, frame.left, frame.top, frame.width + 2, frame.height + 2);
 		const places = pileLayout(blocks.length, frame.width, frame.height);
 		blocks.forEach((block, i) => {
 			const left = frame.left + 1 + places[i].left;
 			const top = frame.top + 1 + places[i].top;
-			ctx.fillStyle = 'black';
-			border(ctx, left, top, BLOCK, BLOCK);
+			pen.fillStyle = 'black';
+			border(pen, left, top, BLOCK, BLOCK);
 			const colour = materialColour(block.kind, this.levels[block.kind] ?? 1);
 			const width = (BLOCK - 2) * this.fillOf(block, now);
-			ctx.fillStyle = colour;
-			ctx.fillRect(left + 1, top + 1, width, BLOCK - 2);
+			pen.fillStyle = colour;
+			pen.fillRect(left + 1, top + 1, width, BLOCK - 2);
 			if (this.patterns) {
-				drawPattern(ctx, block.kind, inkFor(colour), left + 1, top + 1, width, BLOCK - 2);
+				drawPattern(pen, block.kind, inkFor(colour), left + 1, top + 1, width, BLOCK - 2);
 			}
 		});
 	}
 
 	// The shards gathered in the tower, bobbing
-	private drawShards(ctx: CanvasRenderingContext2D, now: number): void {
+	private drawShards(pen: Pen, now: number): void {
 		const shards = this.shardsAt(now);
 		const sprite = SPRITES.gem;
 		const sheet = this.surface.ready(sprite?.sheet);
 		if (shards === null || sprite === undefined || sheet === null) {
 			return;
 		}
-		ctx.drawImage(sheet, sprite.x + shards.frame * sprite.width, sprite.y + shards.row * sprite.height,
+		pen.drawImage(sheet, sprite.x + shards.frame * sprite.width, sprite.y + shards.row * sprite.height,
 			sprite.width, sprite.height, shards.left, shards.top, sprite.width, sprite.height);
 	}
 
-	private drawBuilding(ctx: CanvasRenderingContext2D, key: object, building: Drawn): void {
+	private drawBuilding(pen: Pen, key: object, building: Drawn): void {
 		const sprite = SPRITES[building.sprite];
 		const sheet = this.surface.ready(sprite?.sheet);
 		const place = this.placeOf(key);
@@ -618,13 +619,13 @@ export class VillageView {
 			return;
 		}
 		const row = Math.min(building.row, sprite.rows - 1);
-		ctx.drawImage(sheet, sprite.x, sprite.y + row * sprite.height, sprite.width, sprite.height,
+		pen.drawImage(sheet, sprite.x, sprite.y + row * sprite.height, sprite.width, sprite.height,
 			place.left, place.top, sprite.width, sprite.height);
 	}
 
 	// The building the keeper works towards next, faintly where it will stand; it comes
 	// into view with its bars
-	private drawOutline(ctx: CanvasRenderingContext2D, now: number, day: number): void {
+	private drawOutline(pen: Pen, now: number, day: number): void {
 		const building = this.next === null ? undefined : this.buildings.get(this.next);
 		const place = this.next === null ? null : this.outlineOf(this.next);
 		const sprite = building === undefined ? undefined : SPRITES[building.sprite];
@@ -633,29 +634,29 @@ export class VillageView {
 			return;
 		}
 		const row = Math.min(building.row, sprite.rows - 1);
-		ctx.globalAlpha = day * OUTLINE_ALPHA * clamp((now - (building.barsShownSince ?? now)) / FADE_MS);
-		ctx.drawImage(sheet, sprite.x, sprite.y + row * sprite.height, sprite.width, sprite.height,
+		pen.globalAlpha = day * OUTLINE_ALPHA * clamp((now - (building.barsShownSince ?? now)) / FADE_MS);
+		pen.drawImage(sheet, sprite.x, sprite.y + row * sprite.height, sprite.width, sprite.height,
 			place.left, place.top, sprite.width, sprite.height);
 	}
 
 	// One bar for each kind of material, split into the blocks it takes: what is
 	// delivered filled in its colour, and what is on its way less strongly
-	private drawBars(ctx: CanvasRenderingContext2D, key: object, building: Drawn, now: number, day: number): void {
+	private drawBars(pen: Pen, key: object, building: Drawn, now: number, day: number): void {
 		const bars = this.barsOf(key);
 		if (bars === null || building.costs === null || building.costs.length === 0 || building.barsShownSince === null) {
 			return;
 		}
 		const alpha = day * clamp((now - building.barsShownSince) / FADE_MS);
-		ctx.globalAlpha = alpha;
-		ctx.fillStyle = 'black';
-		ctx.fillRect(bars.left, bars.top, bars.width, BARS_BORDER);
-		ctx.fillRect(bars.left, bars.top + bars.height - BARS_BORDER, bars.width, BARS_BORDER);
-		ctx.fillRect(bars.left, bars.top, BARS_BORDER, bars.height);
-		ctx.fillRect(bars.left + bars.width - BARS_BORDER, bars.top, BARS_BORDER, bars.height);
+		pen.globalAlpha = alpha;
+		pen.fillStyle = 'black';
+		pen.fillRect(bars.left, bars.top, bars.width, BARS_BORDER);
+		pen.fillRect(bars.left, bars.top + bars.height - BARS_BORDER, bars.width, BARS_BORDER);
+		pen.fillRect(bars.left, bars.top, BARS_BORDER, bars.height);
+		pen.fillRect(bars.left + bars.width - BARS_BORDER, bars.top, BARS_BORDER, bars.height);
 		const inner = { left: bars.left + BARS_BORDER, top: bars.top + BARS_BORDER, width: bars.width - 2 * BARS_BORDER };
-		ctx.fillStyle = BARS_PANEL;
-		ctx.globalAlpha = alpha * PANEL_ALPHA;
-		ctx.fillRect(inner.left, inner.top, inner.width, BARS_HEIGHT);
+		pen.fillStyle = BARS_PANEL;
+		pen.globalAlpha = alpha * PANEL_ALPHA;
+		pen.fillRect(inner.left, inner.top, inner.width, BARS_HEIGHT);
 		const height = BARS_HEIGHT / building.costs.length;
 		building.costs.forEach((cost, i) => {
 			const colour = materialColour(cost.kind, this.levels[cost.kind] ?? 1);
@@ -663,9 +664,9 @@ export class VillageView {
 			const bottom = Math.round(inner.top + (i + 1) * height);
 			// A line between one material and the next, as dark as the border
 			if (i > 0) {
-				ctx.fillStyle = 'black';
-				ctx.globalAlpha = alpha;
-				ctx.fillRect(inner.left, top, inner.width, 1);
+				pen.fillStyle = 'black';
+				pen.globalAlpha = alpha;
+				pen.fillRect(inner.left, top, inner.width, 1);
 				top++;
 			}
 			const parts = segments(inner.width, cost.blocks ?? 1);
@@ -675,33 +676,33 @@ export class VillageView {
 				const left = inner.left + part.left;
 				const full = clamp(delivered * parts.length - j);
 				const reached = clamp(coming * parts.length - j);
-				ctx.fillStyle = colour;
-				ctx.globalAlpha = alpha * MISSING_ALPHA;
-				ctx.fillRect(left, top, part.width, bottom - top);
+				pen.fillStyle = colour;
+				pen.globalAlpha = alpha * MISSING_ALPHA;
+				pen.fillRect(left, top, part.width, bottom - top);
 				if (reached > full) {
-					ctx.globalAlpha = alpha * WAITING_ALPHA;
-					ctx.fillRect(left + part.width * full, top, part.width * (reached - full), bottom - top);
+					pen.globalAlpha = alpha * WAITING_ALPHA;
+					pen.fillRect(left + part.width * full, top, part.width * (reached - full), bottom - top);
 				}
-				ctx.globalAlpha = alpha;
-				ctx.fillRect(left, top, part.width * full, bottom - top);
+				pen.globalAlpha = alpha;
+				pen.fillRect(left, top, part.width * full, bottom - top);
 				// The marks of the material: dark over the light panel where it is still
 				// missing, and to suit its colour where it is there or on its way
 				if (this.patterns) {
 					const filled = part.width * reached;
-					drawPattern(ctx, cost.kind, DARK_INK, left + filled, top, part.width - filled, bottom - top);
-					drawPattern(ctx, cost.kind, inkFor(colour), left, top, filled, bottom - top);
+					drawPattern(pen, cost.kind, DARK_INK, left + filled, top, part.width - filled, bottom - top);
+					drawPattern(pen, cost.kind, inkFor(colour), left, top, filled, bottom - top);
 				}
 				// A line between one block and the next, as dark as the border
 				if (j > 0) {
-					ctx.fillStyle = 'black';
-					ctx.fillRect(left - 1, top, 1, bottom - top);
+					pen.fillStyle = 'black';
+					pen.fillRect(left - 1, top, 1, bottom - top);
 				}
 			});
 		});
 	}
 
 	// The star over the building the keeper sees to first, twinkling
-	private drawStar(ctx: CanvasRenderingContext2D, now: number): void {
+	private drawStar(pen: Pen, now: number): void {
 		const building = this.priority === null ? undefined : this.buildings.get(this.priority);
 		const sprite = SPRITES.star;
 		const sheet = this.surface.ready(sprite?.sheet);
@@ -709,7 +710,7 @@ export class VillageView {
 			return;
 		}
 		const frame = Math.floor(now / STAR_FRAME_MS) % sprite.frames;
-		ctx.drawImage(sheet, sprite.x + frame * sprite.width, sprite.y, sprite.width, sprite.height,
+		pen.drawImage(sheet, sprite.x + frame * sprite.width, sprite.y, sprite.width, sprite.height,
 			Math.round(building.x - sprite.width / 2), this.size.height - STAR_ABOVE, sprite.width, sprite.height);
 	}
 

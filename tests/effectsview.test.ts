@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SPRITES } from '../src/content/sprites.ts';
 import { DarknessView } from '../src/render/darkness.ts';
 import { EffectsView } from '../src/render/effects.ts';
+import { fakeCanvases } from './canvases.ts';
 
 // The effects, without a canvas to draw on (as in these tests), on a clock the test moves
 function effectsView() {
@@ -111,6 +112,11 @@ describe('the effects', () => {
 });
 
 describe('the dark of night', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+
 	function darkness() {
 		const clock = { now: 0 };
 		const canvas = { getContext: () => null };
@@ -139,5 +145,24 @@ describe('the dark of night', () => {
 		view.beforeDraw = () => view.setNight(false, false);
 		view.draw();
 		expect(view.nightness()).toBe(0);
+	});
+
+	it('is drawn as its lights flicker, thirty times a second, and not at all by day', () => {
+		const canvases = fakeCanvases();
+		const clock = { now: 5000 };
+		const view = new DarknessView(document.createElement('canvas'), { width: 484, height: 110 }, () => clock.now);
+		view.keeper = 240;
+		// How many frames of a second touch the canvas, on a fast screen
+		const second = () => Array.from({ length: 165 }).filter(() => {
+			clock.now += 1000 / 165;
+			canvases[0].length = 0;
+			view.draw();
+			return canvases[0].some(([name]) => name === 'fillRect');
+		}).length;
+		expect(second()).toBe(0);
+		view.setNight(true, false);
+		const frames = second();
+		expect(frames).toBeGreaterThan(20);
+		expect(frames).toBeLessThanOrEqual(31);
 	});
 });

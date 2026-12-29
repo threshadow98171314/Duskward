@@ -3,6 +3,8 @@
 // A pattern is a small tile of pixels, repeated; its marks are dark over a light
 // colour and light over a dark one.
 
+import type { Pen } from './sketch.ts';
+
 // The tiles, each row of pixels a string: '#' a mark, '.' clear
 export const PATTERNS: Record<string, string[]> = {
 	// Upright stripes, like the grain of wood
@@ -19,6 +21,9 @@ export const PATTERNS: Record<string, string[]> = {
 	grain: ['#..', '.#.', '..#'],
 };
 
+// The marks are kept on patches this large, on which every pattern comes out even
+const PATCH = 60;
+
 export const DARK_INK = 'rgba(0, 0, 0, 0.5)';
 export const LIGHT_INK = 'rgba(255, 255, 255, 0.6)';
 
@@ -32,46 +37,52 @@ export function inkFor(colour: string): string {
 	return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55 ? DARK_INK : LIGHT_INK;
 }
 
-const tiles = new Map<string, HTMLCanvasElement | null>();
+const patches = new Map<string, HTMLCanvasElement | null>();
 
-// A kind's pattern as a tile in an ink, made once; null for a kind without one, or
+// A kind's marks in an ink, on a patch made once; null for a kind without any, or
 // where the page has no canvas to make it on
-function tileOf(kind: string, ink: string): HTMLCanvasElement | null {
+function patchOf(kind: string, ink: string): HTMLCanvasElement | null {
 	const name = kind + ' ' + ink;
-	if (!tiles.has(name)) {
+	let patch = patches.get(name);
+	if (patch === undefined) {
 		const rows = PATTERNS[kind];
-		let tile: HTMLCanvasElement | null = null;
-		if (rows !== undefined && typeof document !== 'undefined') {
-			tile = document.createElement('canvas');
-			tile.width = rows[0].length;
-			tile.height = rows.length;
-			const ctx = tile.getContext('2d');
+		patch = rows === undefined || typeof document === 'undefined' ? null : document.createElement('canvas');
+		if (patch !== null) {
+			patch.width = patch.height = PATCH;
+			const ctx = patch.getContext('2d');
 			if (ctx === null) {
-				tile = null;
+				patch = null;
 			} else {
 				ctx.fillStyle = ink;
-				rows.forEach((row, y) => [...row].forEach((pixel, x) => {
-					if (pixel === '#') {
-						ctx.fillRect(x, y, 1, 1);
+				for (let y = 0; y < PATCH; y++) {
+					const row = rows[y % rows.length];
+					for (let x = 0; x < PATCH; x++) {
+						if (row[x % row.length] === '#') {
+							ctx.fillRect(x, y, 1, 1);
+						}
 					}
-				}));
+				}
 			}
 		}
-		tiles.set(name, tile);
+		patches.set(name, patch);
 	}
-	return tiles.get(name) ?? null;
+	return patch;
 }
 
-// Covers a box with a kind's marks, in an ink (see inkFor)
-export function drawPattern(ctx: CanvasRenderingContext2D, kind: string, ink: string,
-	left: number, top: number, width: number, height: number): void {
-	const tile = width > 0 && height > 0 ? tileOf(kind, ink) : null;
-	const pattern = tile === null ? null : ctx.createPattern(tile, 'repeat');
-	if (pattern === null) {
+// Covers a box with a kind's marks, in an ink (see inkFor). They are cut from patches
+// lying side by side from the corner of the canvas, so that the marks stay where they
+// are while the box grows over them.
+export function drawPattern(pen: Pen, kind: string, ink: string, left: number, top: number, width: number, height: number): void {
+	const patch = width > 0 && height > 0 ? patchOf(kind, ink) : null;
+	if (patch === null) {
 		return;
 	}
-	ctx.save();
-	ctx.fillStyle = pattern;
-	ctx.fillRect(left, top, width, height);
-	ctx.restore();
+	const right = left + width, bottom = top + height;
+	for (let y = Math.floor(top / PATCH) * PATCH; y < bottom; y += PATCH) {
+		for (let x = Math.floor(left / PATCH) * PATCH; x < right; x += PATCH) {
+			const l = Math.max(left, x), t = Math.max(top, y);
+			const w = Math.min(right, x + PATCH) - l, h = Math.min(bottom, y + PATCH) - t;
+			pen.drawImage(patch, l - x, t - y, w, h, l, t, w, h);
+		}
+	}
 }

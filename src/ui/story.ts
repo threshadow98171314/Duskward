@@ -27,6 +27,9 @@ export interface CoachLine {
 	text: string;
 	next?: string;
 	skip: string;
+	// Whether it is about the card of the next building, which has the story's own
+	// place in a tall window: the box then goes below the card (layout.css)
+	aboutNext?: boolean;
 }
 
 // How a box of the tutorial went: its buttons, or closed by the game
@@ -131,14 +134,14 @@ export class StoryBoxes {
 		const portrait = element('div', 'dialoguePortrait');
 		portrait.style.backgroundImage = iconImage('portrait');
 		portrait.style.backgroundPosition = iconPosition({ sprite: 'portrait', frame: line.portrait });
-		const buttons = element('div', 'coachButtons');
+		const head = element('div', 'coachHead',
+			element('div', 'journalSpeaker', line.speaker), element('div', 'coachSkip', line.skip));
 		if (line.next !== undefined) {
-			buttons.append(element('div', 'coachNext litBorder', line.next));
+			head.append(element('div', 'coachNext litBorder', line.next));
 		}
-		buttons.append(element('div', 'coachSkip', line.skip));
-		const body = element('div', 'dialogueBody',
-			element('div', 'journalSpeaker', line.speaker), element('div', 'journalText', line.text), buttons);
+		const body = element('div', 'dialogueBody', head, element('div', 'journalText', line.text));
 		const box = this.show(element('div', 'journal dialogue coach hidden', portrait, body));
+		box.classList.toggle('aboutNext', line.aboutNext === true);
 		const listening = new AbortController();
 		let closed = false;
 		const close = (end: CoachEnd) => {

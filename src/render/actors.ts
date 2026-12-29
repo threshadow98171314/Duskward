@@ -11,6 +11,7 @@ import { TICK_MS } from '../core/field.ts';
 import { SPRITES } from '../content/sprites.ts';
 import { materialColour } from './village.ts';
 import { drawPattern, inkFor } from './patterns.ts';
+import type { Pen } from './sketch.ts';
 import { Surface, type Margins } from './surface.ts';
 
 export interface ActorsSize {
@@ -94,7 +95,7 @@ export class ActorsView {
 	// Called before every frame, to catch up with the page
 	beforeDraw: (() => void) | null = null;
 	// The boss while it is out, in front of the village but behind everyone
-	boss: { draw(ctx: CanvasRenderingContext2D): void } | null = null;
+	boss: { draw(pen: Pen): void } | null = null;
 	// Where fires burn on the ground, and whether the keeper is locked in ice
 	fires: number[] = [];
 	frozen = false;
@@ -296,57 +297,57 @@ export class ActorsView {
 				this.monsters.delete(key);
 			}
 		}
-		const ctx = this.surface.next();
-		if (ctx === null) {
-			return;
-		}
+		this.surface.show(now, (pen) => this.drawAll(pen, now));
+	}
+
+	private drawAll(pen: Pen, now: number): void {
 		const night = this.nightness();
-		this.boss?.draw(ctx);
+		this.boss?.draw(pen);
 
 		// Chests only show at night, which is the only time they lie about
 		if (night > 0) {
-			ctx.globalAlpha = night;
+			pen.globalAlpha = night;
 			for (const chest of this.chests.values()) {
-				this.drawFigure(ctx, chest, chest.opened ? 1 : 0, 0, now);
+				this.drawFigure(pen, chest, chest.opened ? 1 : 0, 0, now);
 			}
 		}
-		ctx.globalAlpha = 1;
-		this.drawGround(ctx, 'fire', this.fires, Math.floor(now / FIRE_FRAME_MS));
+		pen.globalAlpha = 1;
+		this.drawGround(pen, 'fire', this.fires, Math.floor(now / FIRE_FRAME_MS));
 		for (const monster of this.monsters.values()) {
 			const alpha = at(monster.alpha, now) * this.edgeAt(at(monster.x, now), SPRITES[monster.sprite]?.width ?? 0);
 			if (alpha <= 0) {
 				continue;
 			}
-			ctx.globalAlpha = alpha;
-			const top = this.drawFigure(ctx, monster, monster.row, monster.frame, now);
+			pen.globalAlpha = alpha;
+			const top = this.drawFigure(pen, monster, monster.row, monster.frame, now);
 			const bar = at(monster.bar, now);
 			if (monster.health !== null && bar > 0 && top !== null) {
-				ctx.globalAlpha = alpha * bar;
-				this.drawHealth(ctx, at(monster.x, now), top - BAR_ABOVE, monster.health);
+				pen.globalAlpha = alpha * bar;
+				this.drawHealth(pen, at(monster.x, now), top - BAR_ABOVE, monster.health);
 			}
 		}
-		ctx.globalAlpha = 1;
-		this.drawFlights(ctx, now);
+		pen.globalAlpha = 1;
+		this.drawFlights(pen, now);
 		if (this.keeper !== null) {
 			// By night the keeper wears their night sprite, fading in over the day one
-			const top = this.drawFigure(ctx, this.keeper, this.keeper.row, this.keeper.frame, now);
+			const top = this.drawFigure(pen, this.keeper, this.keeper.row, this.keeper.frame, now);
 			if (night > 0) {
-				ctx.globalAlpha = night;
-				this.drawFigure(ctx, { ...this.keeper, sprite: 'dudenight' }, this.keeper.row, this.keeper.frame, now);
-				ctx.globalAlpha = 1;
+				pen.globalAlpha = night;
+				this.drawFigure(pen, { ...this.keeper, sprite: 'dudenight' }, this.keeper.row, this.keeper.frame, now);
+				pen.globalAlpha = 1;
 			}
 			if (this.held !== null && top !== null) {
-				this.drawHeld(ctx, at(this.keeper.x, now), top, this.keeper.frame);
+				this.drawHeld(pen, at(this.keeper.x, now), top, this.keeper.frame);
 			}
 			if (this.frozen) {
-				this.drawGround(ctx, 'ice', [at(this.keeper.x, now)], 0);
+				this.drawGround(pen, 'ice', [at(this.keeper.x, now)], 0);
 			}
 		}
-		ctx.globalAlpha = 1;
+		pen.globalAlpha = 1;
 	}
 
 	// Fire burning on the ground, flickering through its frames, or the ice around the keeper
-	private drawGround(ctx: CanvasRenderingContext2D, kind: 'fire' | 'ice', xs: number[], frame: number): void {
+	private drawGround(pen: Pen, kind: 'fire' | 'ice', xs: number[], frame: number): void {
 		const sprite = SPRITES.dragoneffects;
 		const sheet = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || sheet === null) {
@@ -354,7 +355,7 @@ export class ActorsView {
 		}
 		const row = kind === 'ice' ? 0 : 1;
 		for (const x of xs) {
-			ctx.drawImage(sheet, sprite.x + (frame % sprite.frames) * sprite.width, sprite.y + row * sprite.height, sprite.width, sprite.height,
+			pen.drawImage(sheet, sprite.x + (frame % sprite.frames) * sprite.width, sprite.y + row * sprite.height, sprite.width, sprite.height,
 				Math.round(x - sprite.width / 2), this.size.height - sprite.height, sprite.width, sprite.height);
 		}
 	}
@@ -375,7 +376,7 @@ export class ActorsView {
 	}
 
 	// Draws a figure standing on the ground (or flying above it); returns the top of its sprite
-	private drawFigure(ctx: CanvasRenderingContext2D, figure: Figure, row: number, frame: number, now: number): number | null {
+	private drawFigure(pen: Pen, figure: Figure, row: number, frame: number, now: number): number | null {
 		const sprite = SPRITES[figure.sprite];
 		const sheet = this.surface.ready(sprite?.sheet);
 		if (sprite === undefined || sheet === null) {
@@ -383,23 +384,23 @@ export class ActorsView {
 		}
 		const left = Math.round(at(figure.x, now) - sprite.width / 2);
 		const top = this.size.height - figure.lift - sprite.height;
-		ctx.drawImage(sheet, sprite.x + (frame % sprite.frames) * sprite.width, sprite.y + Math.min(row, sprite.rows - 1) * sprite.height,
+		pen.drawImage(sheet, sprite.x + (frame % sprite.frames) * sprite.width, sprite.y + Math.min(row, sprite.rows - 1) * sprite.height,
 			sprite.width, sprite.height, left, top, sprite.width, sprite.height);
 		return top;
 	}
 
-	private drawHealth(ctx: CanvasRenderingContext2D, x: number, top: number, health: number): void {
+	private drawHealth(pen: Pen, x: number, top: number, health: number): void {
 		const left = Math.round(x - BAR_WIDTH / 2);
-		ctx.fillStyle = 'white';
-		ctx.fillRect(left, top, BAR_WIDTH, 1);
-		ctx.fillRect(left, top + BAR_HEIGHT - 1, BAR_WIDTH, 1);
-		ctx.fillRect(left, top, 1, BAR_HEIGHT);
-		ctx.fillRect(left + BAR_WIDTH - 1, top, 1, BAR_HEIGHT);
-		ctx.fillRect(left + 1, top + 1, Math.round((BAR_WIDTH - 2) * clamp(health)), BAR_HEIGHT - 2);
+		pen.fillStyle = 'white';
+		pen.fillRect(left, top, BAR_WIDTH, 1);
+		pen.fillRect(left, top + BAR_HEIGHT - 1, BAR_WIDTH, 1);
+		pen.fillRect(left, top, 1, BAR_HEIGHT);
+		pen.fillRect(left + BAR_WIDTH - 1, top, 1, BAR_HEIGHT);
+		pen.fillRect(left + 1, top + 1, Math.round((BAR_WIDTH - 2) * clamp(health)), BAR_HEIGHT - 2);
 	}
 
 	// The block over the keeper's shoulder, bobbing as they walk; it fills from the right
-	private drawHeld(ctx: CanvasRenderingContext2D, x: number, top: number, frame: number): void {
+	private drawHeld(pen: Pen, x: number, top: number, frame: number): void {
 		const sprite = SPRITES.dude;
 		if (sprite === undefined || this.held === null) {
 			return;
@@ -408,21 +409,21 @@ export class ActorsView {
 		const left = Math.round(x - sprite.width / 2) + sprite.width - HELD.right - HELD.size;
 		const y = top + HELD.top + bob;
 		const inner = HELD.size - 2;
-		ctx.fillStyle = 'black';
-		ctx.fillRect(left, y, HELD.size, 1);
-		ctx.fillRect(left, y + HELD.size - 1, HELD.size, 1);
-		ctx.fillRect(left, y, 1, HELD.size);
-		ctx.fillRect(left + HELD.size - 1, y, 1, HELD.size);
+		pen.fillStyle = 'black';
+		pen.fillRect(left, y, HELD.size, 1);
+		pen.fillRect(left, y + HELD.size - 1, HELD.size, 1);
+		pen.fillRect(left, y, 1, HELD.size);
+		pen.fillRect(left + HELD.size - 1, y, 1, HELD.size);
 		const fill = Math.round(inner * clamp(this.held.fill));
 		const colour = materialColour(this.held.kind, this.levels[this.held.kind] ?? 1);
-		ctx.fillStyle = colour;
-		ctx.fillRect(left + 1 + inner - fill, y + 1, fill, inner);
+		pen.fillStyle = colour;
+		pen.fillRect(left + 1 + inner - fill, y + 1, fill, inner);
 		if (this.patterns) {
-			drawPattern(ctx, this.held.kind, inkFor(colour), left + 1 + inner - fill, y + 1, fill, inner);
+			drawPattern(pen, this.held.kind, inkFor(colour), left + 1 + inner - fill, y + 1, fill, inner);
 		}
 	}
 
-	private drawFlights(ctx: CanvasRenderingContext2D, now: number): void {
+	private drawFlights(pen: Pen, now: number): void {
 		for (let i = this.flights.length - 1; i >= 0; i--) {
 			const flight = this.flights[i];
 			const place = this.flightAt(flight, now);
@@ -432,20 +433,20 @@ export class ActorsView {
 				}
 				continue;
 			}
-			ctx.save();
-			ctx.translate(place.x, place.y);
-			ctx.rotate(place.angle);
+			pen.save();
+			pen.translate(place.x, place.y);
+			pen.rotate(place.angle);
 			const sprite = SPRITES.fireball;
 			const sheet = this.surface.ready(sprite?.sheet);
 			if (flight.kind === 'fireball' && sprite !== undefined && sheet !== null) {
 				const facing = flight.to > flight.from ? 1 : 0;
-				ctx.drawImage(sheet, sprite.x + facing * sprite.width, sprite.y, sprite.width, sprite.height,
+				pen.drawImage(sheet, sprite.x + facing * sprite.width, sprite.y, sprite.width, sprite.height,
 					-sprite.width / 2, -sprite.height, sprite.width, sprite.height);
 			} else {
-				ctx.fillStyle = 'white';
-				ctx.fillRect(-ARROW_LENGTH / 2, -1, ARROW_LENGTH, 1);
+				pen.fillStyle = 'white';
+				pen.fillRect(-ARROW_LENGTH / 2, -1, ARROW_LENGTH, 1);
 			}
-			ctx.restore();
+			pen.restore();
 		}
 	}
 }

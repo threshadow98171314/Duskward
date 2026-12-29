@@ -102,7 +102,8 @@ export default {
 				portrait: CHARACTERS.sera.portrait,
 				text: line.text,
 				next: line.next,
-				skip: line.skip
+				skip: line.skip,
+				aboutNext: line.aboutNext
 			}, function(how) {
 				state.gone = true;
 				next();

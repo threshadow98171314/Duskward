@@ -120,6 +120,7 @@ var STEPS = [
 		// The building the keeper works towards next; asking for it first ends the step too
 		id: 'building',
 		next: true,
+		aboutNext: true,
 		prepare: function(data) {
 			var plan = asks.plan ? asks.plan() : null;
 			data.building = plan ? plan.next : null;
@@ -199,7 +200,8 @@ function begin(index) {
 	tour.close = StoryGraphics.coach({
 		text: step.text(data),
 		next: step.next ? text('TUTORIAL_NEXT') : undefined,
-		skip: text('TUTORIAL_SKIP')
+		skip: text('TUTORIAL_SKIP'),
+		aboutNext: step.aboutNext
 	}, function() {
 		if(tour === current) {
 			if(step.show) {

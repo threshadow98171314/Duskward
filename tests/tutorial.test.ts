@@ -102,9 +102,12 @@ describe('the first day, shown step by step', () => {
 		press('.coachNext');
 		expect(Tutorial.step()).toBe('stockpile');
 		expect(ring().style.left).toBe('10px');
+		expect(box()?.classList.contains('aboutNext')).toBe(false);
 		press('.coachNext');
 		expect(Tutorial.step()).toBe('building');
 		expect(words()).toBe(say('TUTORIAL_BUILDING', '製磚坊'));
+		// The card it is about has the box's place in a tall window: the box goes below it
+		expect(box()?.classList.contains('aboutNext')).toBe(true);
 		// Asking for the building first does as well as the button
 		EventManager.trigger('prioritize');
 		vi.advanceTimersByTime(500);

@@ -8,6 +8,7 @@
 // (src/core/field.ts).
 
 import { SPRITES } from '../content/sprites.ts';
+import type { Pen } from './sketch.ts';
 import { readySheet } from './surface.ts';
 
 export interface Point {
@@ -282,7 +283,7 @@ export class DragonView {
 		return { x: body.x + burst.x, y: body.y + burst.y };
 	}
 
-	draw(ctx: CanvasRenderingContext2D): void {
+	draw(pen: Pen): void {
 		if (this.vanished) {
 			return;
 		}
@@ -294,27 +295,27 @@ export class DragonView {
 		const now = this.now();
 		const place = this.bodyAt(now);
 		const right = this.facesRight ? 1 : 0;
-		ctx.save();
-		ctx.drawImage(sheet, body.x + this.frame * body.width, body.y + (this.row + right * ROWS) * body.height, body.width, body.height,
+		pen.save();
+		pen.drawImage(sheet, body.x + this.frame * body.width, body.y + (this.row + right * ROWS) * body.height, body.width, body.height,
 			Math.round(place.x), Math.round(place.y), body.width, body.height);
 		// The neck and the head turn, so they are smoothed as the page used to smooth them
-		ctx.imageSmoothingEnabled = true;
+		pen.imageSmoothingEnabled = true;
 		this.frames(now).forEach((frame, i) => {
 			if (this.gone[i]) {
 				return;
 			}
-			ctx.save();
-			ctx.transform(...frame);
+			pen.save();
+			pen.transform(...frame);
 			if (i < 3) {
-				ctx.drawImage(sheet, neck.x, neck.y + right * neck.height, neck.width, neck.height, 0, 0, neck.width, neck.height);
+				pen.drawImage(sheet, neck.x, neck.y + right * neck.height, neck.width, neck.height, 0, 0, neck.width, neck.height);
 			} else {
-				ctx.drawImage(sheet, head.x + this.jawFrame * head.width, head.y + right * head.height, head.width, head.height,
+				pen.drawImage(sheet, head.x + this.jawFrame * head.width, head.y + right * head.height, head.width, head.height,
 					0, 0, head.width, head.height);
-				this.drawBreath(ctx, now);
+				this.drawBreath(pen, now);
 			}
-			ctx.restore();
+			pen.restore();
 		});
-		ctx.restore();
+		pen.restore();
 	}
 
 	// Where each segment of the neck and the head is drawn: turned about its middle and
@@ -350,7 +351,7 @@ export class DragonView {
 		return wrapped(facing * 180 / Math.PI - neckTurn);
 	}
 
-	private drawBreath(ctx: CanvasRenderingContext2D, now: number): void {
+	private drawBreath(pen: Pen, now: number): void {
 		if (this.breath === null) {
 			return;
 		}
@@ -359,12 +360,12 @@ export class DragonView {
 			return;
 		}
 		const mouth = MOUTH[this.side()];
-		ctx.translate(mouth.x, mouth.y);
-		ctx.scale(this.facesRight ? 1 : -1, 1);
-		ctx.fillStyle = 'white';
-		ctx.beginPath();
-		ctx.ellipse(shape.ahead, 0, shape.length / 2, shape.height / 2, 0, 0, 2 * Math.PI);
-		ctx.fill();
+		pen.translate(mouth.x, mouth.y);
+		pen.scale(this.facesRight ? 1 : -1, 1);
+		pen.fillStyle = 'white';
+		pen.beginPath();
+		pen.ellipse(shape.ahead, 0, shape.length / 2, shape.height / 2, 0, 0, 2 * Math.PI);
+		pen.fill();
 	}
 
 	private side(): 'left' | 'right' {

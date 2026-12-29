@@ -13,7 +13,7 @@ import { StatusBar, heartsFor } from '../../ui/status.ts';
 import { Notices } from '../../ui/notices.ts';
 import { TitleScreen } from '../../ui/title.ts';
 import { EndScreen } from '../../ui/ending.ts';
-import { fitTitle, fitWindow, TITLE_HORIZON, WORLD_HEIGHT } from '../../ui/fit.ts';
+import { DOCK_HEIGHT, fitTitle, fitWindow, TITLE_HORIZON, WORLD_HEIGHT } from '../../ui/fit.ts';
 import { sharpness } from '../../render/surface.ts';
 import State from '../gamestate.js';
 import Settings from '../settings.js';
@@ -235,7 +235,8 @@ function layOut() {
 	var root = document.documentElement, body = document.body.classList;
 	var page = { width: root.clientWidth, height: root.clientHeight };
 	var density = window.devicePixelRatio || 1;
-	var fit = fitWindow(page, BoardGraphics.size(), Hud.dockHeight() || undefined, density);
+	var dock = Hud.dockHeight() || DOCK_HEIGHT;
+	var fit = fitWindow(page, BoardGraphics.size(), dock, density);
 	var titleFit = fitTitle(page);
 	var sizes = {
 		'page-width': page.width,
@@ -245,6 +246,7 @@ function layOut() {
 		'board-width': fit.board.width,
 		'board-height': fit.board.height,
 		'panel': fit.panel,
+		'dock-height': dock,
 		'horizon': page.height * TITLE_HORIZON
 	};
 	Object.keys(sizes).forEach(function(name) {

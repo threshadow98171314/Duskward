@@ -138,19 +138,30 @@ body.night {
 	color: #f0b866;
 }
 
-/* The tutorial's boxes (src/ui/story.ts): a button to go on, and one to stop */
+/* The tutorial's boxes (src/ui/story.ts): beside the speaker's name, a button to stop,
+   and one to go on, always in the same place; where there is little room, the name is
+   cut short */
 .journal.coach {
 	cursor: default;
 }
 
-.coachButtons {
+.coachHead {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	margin-top: 6px;
+	min-height: 28px;
+	margin-bottom: 2px;
+	white-space: nowrap;
+}
+
+.coachHead .journalSpeaker {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .coachNext {
+	margin-left: auto;
 	padding: 3px 14px;
 	border-radius: 4px;
 	background: rgba(242, 154, 58, 0.35);
@@ -162,11 +173,30 @@ body.night {
 }
 
 .coachSkip {
-	margin-left: auto;
+	flex: none;
 	font-size: 12px;
 	color: #c9b48e;
 	text-decoration: underline;
 	cursor: pointer;
+}
+
+/* A finger that lands just beside one of these presses it too */
+.dialogueChoice,
+.coachNext,
+.coachSkip {
+	position: relative;
+}
+
+.dialogueChoice:after,
+.coachNext:after,
+.coachSkip:after {
+	content: '';
+	position: absolute;
+	inset: -8px -3px;
+}
+
+.coachSkip:after {
+	inset: -13px -6px;
 }
 
 /* The ring around what the tutorial points at (src/ui/coach.ts) */

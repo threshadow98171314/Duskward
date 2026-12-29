@@ -7,6 +7,7 @@
 // game, and their pictures should be there from the first frame.
 
 import { SHEETS } from '../content/sprites.ts';
+import { Sketch, type Pen } from './sketch.ts';
 
 // How far past its part of the game a canvas shows, in the game's own pixels
 export interface Margins {
@@ -18,6 +19,9 @@ export interface Margins {
 const MOST = 3;
 // Shown only this much larger than its pixels, a picture looks no worse for it
 const NEAR = 0.05;
+// A picture that stays the same is still drawn again this often, as a browser may lose
+// what a canvas shows (when the graphics card is taken away from it, for one)
+const ANEW_MS = 1000;
 
 // How many of a canvas's pixels should go to each of the game's, when the game is
 // shown this large on a screen with this many pixels to each of the page's. Always a
@@ -47,10 +51,23 @@ export function readySheet(name: string | undefined): HTMLImageElement | null {
 	return sheet !== undefined && sheet.complete && sheet.naturalWidth > 0 ? sheet : null;
 }
 
+// A picture made once to be drawn many times, and its size in the game's own pixels
+export interface Stamp {
+	image: HTMLCanvasElement;
+	width: number;
+	height: number;
+}
+
 export class Surface {
 	readonly ctx: CanvasRenderingContext2D | null;
 	ratio = 0;
 	margins: Margins = { side: 0, top: 0 };
+
+	// What the canvas shows, since when, and the frame being drawn
+	private showing = new Sketch();
+	private shownAt = -Infinity;
+	private coming = new Sketch();
+	private readonly stamps = new Map<string, Stamp>();
 
 	constructor(private readonly canvas: HTMLCanvasElement, readonly width: number, readonly height: number) {
 		this.ctx = canvas.getContext('2d');
@@ -63,8 +80,12 @@ export class Surface {
 		if (ratio === this.ratio && margins.side === this.margins.side && margins.top === this.margins.top) {
 			return;
 		}
+		if (ratio !== this.ratio) {
+			this.stamps.clear();
+		}
 		this.ratio = ratio;
 		this.margins = { ...margins };
+		this.shownAt = -Infinity;
 		if (this.ctx === null) {
 			return;
 		}
@@ -107,5 +128,42 @@ export class Surface {
 			ctx.imageSmoothingEnabled = false;
 		}
 		return ctx;
+	}
+
+	// Shows the frame that the given function draws. It is drawn on a sketch first, and
+	// the canvas is left as it is if that is what it shows already.
+	show(now: number, draw: (pen: Pen) => void): void {
+		if (this.ctx === null) {
+			return;
+		}
+		this.coming.clear();
+		draw(this.coming.pen);
+		if (now - this.shownAt < ANEW_MS && this.coming.sameAs(this.showing)) {
+			return;
+		}
+		this.coming.drawOn(this.next() as CanvasRenderingContext2D);
+		[this.showing, this.coming] = [this.coming, this.showing];
+		this.shownAt = now;
+	}
+
+	// A picture drawn the first time it is asked for, around its middle and as sharply as
+	// the canvas, and kept under its name from then on
+	stamp(name: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): Stamp {
+		let stamp = this.stamps.get(name);
+		if (stamp === undefined) {
+			const image = document.createElement('canvas');
+			// An even number of pixels, so that its middle falls between two of them
+			image.width = 2 * Math.ceil(width * this.ratio / 2);
+			image.height = 2 * Math.ceil(height * this.ratio / 2);
+			stamp = { image, width: image.width / this.ratio, height: image.height / this.ratio };
+			this.stamps.set(name, stamp);
+			const ctx = image.getContext('2d');
+			if (ctx !== null) {
+				ctx.setTransform(this.ratio, 0, 0, this.ratio, image.width / 2, image.height / 2);
+				ctx.imageSmoothingEnabled = false;
+				draw(ctx);
+			}
+		}
+		return stamp;
 	}
 }

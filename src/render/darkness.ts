@@ -4,6 +4,7 @@
 // world. The dark is all soft edges: it is drawn much coarser than the game, and the
 // browser smooths it out over the window.
 
+import { inSteps, type Pen } from './sketch.ts';
 import { Surface } from './surface.ts';
 
 const NIGHT_FADE_MS = 1400;
@@ -37,8 +38,6 @@ export class DarknessView {
 	private readonly surface: Surface;
 	private night = false;
 	private nightSince = -Infinity;
-	// Whether the canvas has nothing on it
-	private blank = false;
 	private frame = 0;
 
 	constructor(
@@ -53,7 +52,6 @@ export class DarknessView {
 	// How far the dark goes on past the village, at both sides
 	fit(side: number): void {
 		this.surface.fit(RATIO, { side, top: 0 });
-		this.blank = false;
 	}
 
 	setNight(night: boolean, fade = true): void {
@@ -74,7 +72,8 @@ export class DarknessView {
 		const ground = this.size.height;
 		const lights: Light[] = this.windows.map((x) => ({ x, y: ground - 14, reach: WINDOW_REACH }));
 		if (this.keeper !== null) {
-			const flicker = 1 + 0.04 * Math.sin(now / 90) + 0.03 * Math.sin(now / 37);
+			const t = inSteps(now);
+			const flicker = 1 + 0.04 * Math.sin(t / 90) + 0.03 * Math.sin(t / 37);
 			lights.push({ x: this.keeper, y: ground - 20, reach: LANTERN_REACH * flicker });
 		}
 		return lights;
@@ -95,41 +94,40 @@ export class DarknessView {
 
 	draw(): void {
 		this.beforeDraw?.();
+		const now = this.now();
+		this.surface.show(now, (pen) => this.drawAll(pen, now));
+	}
+
+	private drawAll(pen: Pen, now: number): void {
 		const night = this.nightness();
-		// By day there is nothing to draw, and nothing to wipe away
-		if (night <= 0 && this.blank) {
-			return;
-		}
-		this.blank = night <= 0;
-		const ctx = this.surface.next();
-		if (ctx === null || this.blank) {
+		if (night <= 0) {
 			return;
 		}
 		const { left, width } = this.surface.shown(), height = this.size.height;
-		const shade = ctx.createLinearGradient(0, 0, 0, height);
+		const shade = pen.createLinearGradient(0, 0, 0, height);
 		shade.addColorStop(DARK_FROM, 'rgba(8, 5, 18, 0)');
 		shade.addColorStop(1, `rgba(8, 5, 18, ${DARKNESS * night})`);
-		ctx.fillStyle = shade;
-		ctx.fillRect(left, 0, width, height);
-		const lights = this.lights(this.now());
-		ctx.globalCompositeOperation = 'destination-out';
+		pen.fillStyle = shade;
+		pen.fillRect(left, 0, width, height);
+		const lights = this.lights(now);
+		pen.globalCompositeOperation = 'destination-out';
 		for (const light of lights) {
-			const pool = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.reach);
+			const pool = pen.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.reach);
 			pool.addColorStop(0, 'rgba(0, 0, 0, 1)');
 			pool.addColorStop(0.55, 'rgba(0, 0, 0, 0.75)');
 			pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-			ctx.fillStyle = pool;
-			ctx.fillRect(light.x - light.reach, light.y - light.reach, light.reach * 2, light.reach * 2);
+			pen.fillStyle = pool;
+			pen.fillRect(light.x - light.reach, light.y - light.reach, light.reach * 2, light.reach * 2);
 		}
-		ctx.globalCompositeOperation = 'source-over';
+		pen.globalCompositeOperation = 'source-over';
 		// A warm glow around the lantern itself
 		if (this.keeper !== null) {
 			const lantern = lights[lights.length - 1];
-			const glow = ctx.createRadialGradient(lantern.x, lantern.y, 0, lantern.x, lantern.y, lantern.reach * 0.6);
+			const glow = pen.createRadialGradient(lantern.x, lantern.y, 0, lantern.x, lantern.y, lantern.reach * 0.6);
 			glow.addColorStop(0, `rgba(255, 196, 110, ${0.16 * night})`);
 			glow.addColorStop(1, 'rgba(255, 196, 110, 0)');
-			ctx.fillStyle = glow;
-			ctx.fillRect(lantern.x - lantern.reach, lantern.y - lantern.reach, lantern.reach * 2, lantern.reach * 2);
+			pen.fillStyle = glow;
+			pen.fillRect(lantern.x - lantern.reach, lantern.y - lantern.reach, lantern.reach * 2, lantern.reach * 2);
 		}
 	}
 }

@@ -260,9 +260,10 @@ body.night {
 	left: calc((var(--board-left) + var(--board-width)) / var(--hud) + 14px);
 }
 
-/* A short window, such as a phone held sideways, has more room beside the sky */
+/* A short window, such as a phone held sideways, has more room beside the sky: from
+   below the story's box at the left, and from below the buttons at the right */
 .short .keeperPanel {
-	--panel-top: 8px;
+	--panel-top: 104px;
 }
 
 .short .actionPanel {
@@ -270,8 +271,11 @@ body.night {
 }
 
 /* In a tall window: in rows below the board */
-.tall .dock {
+.tall {
 	--dock-top: calc((var(--board-top) + var(--board-height)) / var(--hud) + 8px);
+}
+
+.tall .dock {
 	left: 8px;
 	right: 8px;
 	top: var(--dock-top);
@@ -418,6 +422,18 @@ body.night {
 	transition: width 300ms linear;
 }
 
+/* In a short window, all in one line */
+.short .xpBar {
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	padding: 2px 12px 3px;
+}
+
+.short .xpTrack {
+	order: 0;
+	grid-column: auto;
+}
+
 /* The keeper: a row of hearts, or two, then the shield, the sword and the ward, each
    with its number, and tonight's omen and blessing */
 .statusContainer {
@@ -446,6 +462,20 @@ body.night {
 .heart .mask,
 .bigheart .mask {
 	width: 30px;
+}
+
+/* In a short window, many hearts overlap rather than take a third row */
+.short .hearts:has(> :nth-child(9)) {
+	box-sizing: border-box;
+	padding-right: 12px;
+}
+
+.short .hearts:has(> :nth-child(9)) > * {
+	margin-right: -12px;
+}
+
+.short .hearts:has(> :nth-child(9)):after {
+	margin-left: 18px;
 }
 
 .shield,
@@ -1216,10 +1246,10 @@ body:not(.night) .inventory .button:not(.dawnHeart),
 	gap: 6px;
 }
 
+/* In a tall window they end the last row of the dock, wherever that is */
 .tall .systemButtons {
-	top: auto;
+	top: calc(var(--dock-top) + var(--dock-height) - 50px);
 	right: 8px;
-	bottom: 6px;
 }
 
 .iconButton {
@@ -1268,7 +1298,6 @@ body.tall:not(.titleScreen) .fullscreenButton {
 
 .titleScreen .systemButtons {
 	top: 8px;
-	bottom: auto;
 }
 
 .saveSpinner {
@@ -1278,6 +1307,23 @@ body.tall:not(.titleScreen) .fullscreenButton {
 	opacity: 0;
 	transition: opacity 200ms linear;
 	pointer-events: none;
+}
+
+/* There is no room for it beside the buttons of a tall window: it turns in the menu's,
+   in place of the icon */
+.tall .systemButtons > .saveSpinner {
+	position: absolute;
+	z-index: 1;
+	top: 6px;
+	right: 6px;
+}
+
+.tall .menuButton .pixelIcon {
+	transition: opacity 200ms linear;
+}
+
+.tall .saveSpinner.active ~ .menuButton .pixelIcon {
+	opacity: 0;
 }
 
 .pauseScreen {
@@ -1554,10 +1600,29 @@ body.night { --menu-paper: #221a3c; }
 	transform: translateX(-50%);
 }
 
+/* In a short window it is over the keeper's panel, as wide as that and the board, and
+   keeps to as few pixels as it can: the panels at its sides reach up beside the sky */
+.short .journal {
+	left: calc(var(--board-left) / var(--hud) - 14px - var(--panel));
+	width: calc(var(--board-width) / var(--hud) + 14px + var(--panel));
+	max-width: none;
+	padding: 5px 12px;
+	line-height: 1.35;
+	transform: none;
+}
+
 .tall .journal {
 	left: 8px;
 	right: 8px;
 	top: 8px;
+}
+
+/* The card of the next building has the same place: what the tutorial says about it
+   goes below it, and close together, to stay clear of the board */
+.tall .journal.aboutNext {
+	top: 63px;
+	padding-block: 5px;
+	line-height: 1.4;
 }
 
 .storyIntro {
@@ -1626,13 +1691,37 @@ body:has(.duskChoice:not(.hidden)) .coachRing {
 	min-width: 480px;
 }
 
+/* In a short window, from the board to the edge of the window: the keeper's panel
+   stays in sight at the left */
 .short .duskChoice {
 	padding: 8px 14px;
 }
 
+.short .duskChoice:not(.centered) {
+	left: calc(var(--board-left) / var(--hud) - 6px);
+	right: 8px;
+	width: auto;
+	min-width: 0;
+	max-width: 760px;
+	transform: none;
+}
+
 .short .choiceOmen {
-	margin: 0 0 8px;
-	padding: 5px 10px;
+	margin: 0 0 6px;
+	padding: 4px 10px;
+}
+
+.short .choiceNote,
+.short .choiceText {
+	margin: 0 0 5px;
+}
+
+.short .choiceCard {
+	padding: 6px 8px;
+}
+
+.short .choiceSkip {
+	margin-top: 5px;
 }
 
 /* The vows and the result of today's challenge are in the middle of the window */

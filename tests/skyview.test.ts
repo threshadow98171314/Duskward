@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SkyView } from '../src/render/sky.ts';
 
 // The sky, without a canvas to draw on (as in these tests) and on a clock the test moves
@@ -10,6 +10,11 @@ function skyView() {
 }
 
 describe('the sky', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+
 	it('keeps the sun below the horizon until it rises, then moves it there in its own time', () => {
 		const { view, clock } = skyView();
 		expect(view.sun()).toMatchObject({ x: 15, y: 120, shown: false });
@@ -69,5 +74,34 @@ describe('the sky', () => {
 		expect(view.sunAt(254, 39)).toBe(true);
 		expect(view.sunAt(256, 25)).toBe(false);
 		expect(view.sunAt(240, 41)).toBe(false);
+	});
+
+	it('covers the whole sky with stars by night, one piece after another and never as a pattern', () => {
+		vi.stubGlobal('Image', class {
+			src = '';
+			complete = true;
+			naturalWidth = 1;
+		});
+		vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+		const pieces: number[][] = [];
+		const createPattern = vi.fn();
+		const ctx = new Proxy({} as Record<string, unknown>, {
+			get: (kept, name: string) => kept[name] ?? (name === 'createPattern' ? createPattern
+				: name === 'drawImage' ? (image: { src?: string }, ...at: number[]) => image.src?.includes('stars') && pieces.push(at.slice(4))
+					: () => ({ addColorStop: () => {} })),
+		});
+		const canvas = { style: {}, getContext: () => ctx };
+		const view = new SkyView(canvas as unknown as HTMLCanvasElement, { width: 480, height: 110 }, () => 0);
+		view.fit(2, { side: 500, top: 130 });
+		view.draw();
+		expect(pieces).toEqual([]);
+		view.setNight(true, false);
+		view.draw();
+		for (const [x, y] of [[-500, -130], [979, -130], [-1, -1], [0, 0], [479, 50], [480, 50], [-500, 109], [979, 109]]) {
+			expect(pieces.filter(([left, top, width, height]) => x >= left && x < left + width && y >= top && y < top + height),
+				'the stars at ' + x + ', ' + y).toHaveLength(1);
+		}
+		// A pattern would have the browser draw all of the sky without the graphics card
+		expect(createPattern).not.toHaveBeenCalled();
 	});
 });

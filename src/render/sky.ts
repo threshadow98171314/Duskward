@@ -260,16 +260,7 @@ export class SkyView {
 		this.fillHeights(ctx, HIGH_DAY, 1 - night);
 		this.fillHeights(ctx, HIGH_NIGHT, night);
 		this.fillGlow(ctx, 0.3, 'rgba(255, 236, 205, 0.75)', 1 - night);
-		const stars = this.surface.ready(SPRITES.stars?.sheet);
-		if (stars !== null && night > 0) {
-			const pattern = ctx.createPattern(stars, 'repeat');
-			if (pattern !== null) {
-				ctx.globalAlpha = night;
-				ctx.fillStyle = pattern;
-				ctx.fillRect(sky.left, sky.top, sky.width, sky.height);
-				ctx.globalAlpha = 1;
-			}
-		}
+		this.drawStars(ctx, night);
 		this.fillGlow(ctx, 0.4, 'rgba(74, 50, 110, 0.6)', night);
 
 		// Dusk sets the sky on fire
@@ -292,6 +283,25 @@ export class SkyView {
 			this.drawRidge(ctx, ridge, night);
 		}
 		this.drawLights(ctx, now, night);
+	}
+
+	// The stars, one piece of the sky after another. Not as a pattern: once a canvas as
+	// large as this has been filled with one, some browsers draw it without the graphics
+	// card from then on, and the whole night at a tenth of the speed.
+	private drawStars(ctx: CanvasRenderingContext2D, night: number): void {
+		const piece = SPRITES.stars;
+		const sheet = this.surface.ready(piece?.sheet);
+		if (piece === undefined || sheet === null || night <= 0) {
+			return;
+		}
+		const { left, top, width } = this.surface.shown();
+		ctx.globalAlpha = night;
+		for (let y = Math.floor(top / piece.height) * piece.height; y < this.size.height; y += piece.height) {
+			for (let x = Math.floor(left / piece.width) * piece.width; x < left + width; x += piece.width) {
+				ctx.drawImage(sheet, piece.x, piece.y, piece.width, piece.height, x, y, piece.width, piece.height);
+			}
+		}
+		ctx.globalAlpha = 1;
 	}
 
 	// A glow rising from the horizon, from part of the way down the sky

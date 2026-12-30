@@ -2,11 +2,14 @@
 
 /* The layout pass (src/app/graphics/graphics.js, with src/ui/fit.ts) writes on the
    page how large the game, the interface and the title are shown, and where the board
-   is, in the page's own pixels; and it marks the body as wide (the panels are at the
-   board's sides) or tall (they are below it), roomy (a record fits beside the board)
-   and short (there is little room beside the board). Until then, these stand in. */
+   and the world are, in the page's own pixels; and it marks the body as wide (the
+   panels are at the board's sides) or tall (they line up below it), roomy (a record fits
+   beside the board) and short (there is little room beside the board). On a phone held
+   sideways the body is tall and beside: all but the board is laid out as in a tall
+   window, in a column with the board at its right. Until then, these stand in. */
 :root {
 	--scale: 1;
+	--zoom: 1;
 	--hud: 1;
 	--title: 1;
 	--page-width: 100vw;
@@ -15,6 +18,10 @@
 	--board-top: 240px;
 	--board-width: 488px;
 	--board-height: 488px;
+	--world-left: calc(50vw - 242px);
+	--ground: 240px;
+	--column: 100vw;
+	--frame: 2px;
 	--panel: 264px;
 	--horizon: 84vh;
 }
@@ -109,18 +116,19 @@ body.night {
 /* The land behind the board: the sky (src/render/sky.ts), and the earth below it
    (src/render/ground.ts). It is measured from the top left of the world, whose foot is
    the board's top, and each canvas reaches to the edges of the window. Behind the
-   title it lies lower, with its horizon at --horizon, and comes up as a game starts. */
+   title it lies lower, with its horizon at --horizon, and comes up as a game starts.
+   Only this move takes its time: in a game, the land follows the window at once. */
 .panorama {
 	position: absolute;
 	left: calc(var(--board-left) / var(--scale) + 2px);
 	top: calc(var(--board-top) / var(--scale) - 160px);
 	width: calc(var(--board-width) / var(--scale) - 4px);
 	height: 0;
-	transition: transform 1200ms ease-in-out;
+	transition: translate 1200ms ease-in-out;
 }
 
 .titleScreen .panorama {
-	transform: translateY(calc((var(--horizon) - var(--board-top)) / var(--scale)));
+	translate: 0 calc((var(--horizon) - var(--ground)) / var(--scale));
 }
 
 .skyCanvas {
@@ -133,7 +141,6 @@ body.night {
 	position: absolute;
 	top: 160px;
 	left: 50%;
-	transform: translateX(-50%);
 	image-rendering: pixelated;
 }
 
@@ -148,6 +155,48 @@ body.night {
 
 .bigExplosion .nightGround {
 	opacity: 0;
+}
+
+/* The world stands on the outer edge of the board's frame, whose line is not as wide on
+   every screen */
+.world {
+	top: calc(-160px - var(--frame));
+}
+
+/* With the board beside it, the world is on its own ground, and as large as its column
+   lets it be: the board's scale times --zoom, and the land with it. Both are moved there
+   from the corner of the board and of the window by their transform, which is exact; a
+   place given in pixels would be rounded, and leave a gap at the board or the ground. */
+.beside .world,
+.beside .panorama {
+	--rise: calc(var(--ground) / var(--scale) - 160px * var(--zoom));
+	transform-origin: 0 0;
+}
+
+.beside .world {
+	left: calc(0px - var(--frame));
+	top: calc(0px - var(--frame));
+	transform: translate(calc((var(--world-left) - var(--board-left)) / var(--scale)), calc(var(--rise) - var(--board-top) / var(--scale))) scale(var(--zoom));
+}
+
+.beside .panorama {
+	left: 0;
+	top: 0;
+	transform: translate(calc(var(--world-left) / var(--scale)), var(--rise)) scale(var(--zoom));
+}
+
+/* Where the dragon comes down, the world and the board tilt as one, about the middle of
+   the window: a little is enough, as far as they reach */
+.beside .gameBoard {
+	transform-origin: calc((var(--page-width) / 2 - var(--board-left)) / var(--scale)) 50%;
+}
+
+.beside .gameBoard.tilted {
+	transform: rotate(2deg);
+}
+
+.beside .gameBoard.flipTilted {
+	transform: rotate(-2deg);
 }
 
 /* What is gathered flies off the board over everything (src/ui/flights.ts) */
@@ -260,7 +309,7 @@ body.night {
 	left: calc((var(--board-left) + var(--board-width)) / var(--hud) + 14px);
 }
 
-/* A short window, such as a phone held sideways, has more room beside the sky: from
+/* A short window with the board below the world has more room beside the sky: from
    below the story's box at the left, and from below the buttons at the right */
 .short .keeperPanel {
 	--panel-top: 104px;
@@ -270,14 +319,20 @@ body.night {
 	--panel-top: 60px;
 }
 
-/* In a tall window: in rows below the board */
+/* In a tall window: in rows below the board, or below the world with the board beside it.
+   Everything here keeps this far from the right edge of the window, or from the board. */
 .tall {
 	--dock-top: calc((var(--board-top) + var(--board-height)) / var(--hud) + 8px);
+	--right: calc((var(--page-width) - var(--column)) / var(--hud) + 8px);
+}
+
+.beside {
+	--dock-top: calc(var(--ground) / var(--hud) + 8px);
 }
 
 .tall .dock {
 	left: 8px;
-	right: 8px;
+	right: var(--right);
 	top: var(--dock-top);
 	padding-bottom: 6px;
 	display: flex;
@@ -833,6 +888,18 @@ body.night {
 	width: min(calc(var(--page-width) / var(--hud) - 16px), 380px);
 }
 
+/* With the board beside the world, over the board. What is fixed in the interface is
+   placed in #hud, wherever it belongs, as that is scaled. */
+.beside .spells {
+	position: fixed;
+	left: calc(var(--column) / var(--hud) + 2px);
+	right: 4px;
+	bottom: 8px;
+	width: auto;
+	max-height: calc(100% - 16px);
+	overflow-y: auto;
+}
+
 /* Lasting effects, over the corner of the magic they came from */
 .states {
 	display: flex;
@@ -983,11 +1050,16 @@ body:not(.night) .inventory .button:not(.dawnHeart),
 	min-width: 0;
 }
 
-/* Where there are many hearts, they overlap */
+/* Where there are many hearts, they overlap; not the last one, which has the count of
+   them all beside it */
 .tall .heart,
 .tall .bigheart {
 	flex: 0 1 30px;
 	min-width: 6px;
+}
+
+.tall .hearts > :last-child {
+	flex-shrink: 0;
 }
 
 .tall .shield,
@@ -1249,7 +1321,7 @@ body:not(.night) .inventory .button:not(.dawnHeart),
 /* In a tall window they end the last row of the dock, wherever that is */
 .tall .systemButtons {
 	top: calc(var(--dock-top) + var(--dock-height) - 50px);
-	right: 8px;
+	right: var(--right);
 }
 
 .iconButton {
@@ -1296,8 +1368,24 @@ body.tall:not(.titleScreen) .fullscreenButton {
 	display: none;
 }
 
+/* A phone held sideways has no height to spare for the browser's own bars: there it is
+   in sight all the time, where the column is wide enough for one more button */
+@media (min-aspect-ratio: 215 / 100) {
+	body.beside:not(.titleScreen) .fullscreenButton:not([hidden]) {
+		display: grid;
+	}
+
+	.beside:has(.fullscreenButton:not([hidden])) .xpBar {
+		margin-right: 150px;
+	}
+}
+
 .titleScreen .systemButtons {
 	top: 8px;
+}
+
+.beside.titleScreen .systemButtons {
+	right: 8px;
 }
 
 .saveSpinner {
@@ -1342,6 +1430,11 @@ body.tall:not(.titleScreen) .fullscreenButton {
 
 .paused .pauseScreen {
 	display: flex;
+}
+
+/* Its words are over the world, not half over the board */
+.beside .pauseScreen {
+	padding-right: calc((var(--page-width) - var(--column)) / var(--hud));
 }
 
 .pauseScreen .pixelIcon {
@@ -1411,6 +1504,13 @@ body.night { --menu-paper: #221a3c; }
 	top: auto;
 	bottom: 54px;
 	right: 8px;
+}
+
+/* Over the board, clear of the world */
+.beside .menuPanel {
+	bottom: 8px;
+	max-width: calc((var(--page-width) - var(--column)) / var(--hud) - 12px);
+	max-height: calc(100% - 16px);
 }
 
 .menuTop {
@@ -1613,7 +1713,7 @@ body.night { --menu-paper: #221a3c; }
 
 .tall .journal {
 	left: 8px;
-	right: 8px;
+	right: var(--right);
 	top: 8px;
 }
 
@@ -1638,7 +1738,7 @@ body.night { --menu-paper: #221a3c; }
 
 .tall .achievementToast {
 	top: 8px;
-	right: 8px;
+	right: var(--right);
 }
 
 /** What scrolls in the interface has a thin bar in the interface's own colours **/
@@ -1738,6 +1838,108 @@ body:has(.duskChoice:not(.hidden)) .coachRing {
 
 .tall .choiceCard {
 	padding: 8px 6px;
+}
+
+/* With the board beside the world, over the board alone. The omen is told in the
+   story's own place, above the world, and what is left fits over the board without
+   scrolling. The words are as large on the screen whatever the interface's scale is. */
+.beside .duskChoice:not(.centered) {
+	left: calc(var(--column) / var(--hud));
+	right: 0;
+	top: 4px;
+	width: auto;
+	max-width: none;
+	max-height: calc(100% - 8px);
+	padding: 7px 10px;
+	font-size: calc(14px / var(--hud));
+	transform: none;
+}
+
+.beside .choiceOmen {
+	position: fixed;
+	left: 8px;
+	right: var(--right);
+	top: 8px;
+	margin: 0;
+	padding: 5px 12px;
+	border: 2px solid #f29a3a;
+	background: linear-gradient(rgba(124, 86, 150, 0.35), rgba(124, 86, 150, 0.35)), rgba(29, 22, 49, 0.97);
+}
+
+.beside .choiceNote {
+	margin: 0 0 3px;
+}
+
+.beside .duskChoice > .choiceSpeaker,
+.beside .duskChoice > .choiceText {
+	display: inline;
+	line-height: 1.4;
+}
+
+.beside .duskChoice > .choiceSpeaker {
+	margin-right: 8px;
+}
+
+.beside .skillPicks {
+	margin: 5px 0 0;
+	padding: 4px 8px 2px;
+}
+
+.beside .skillPicksTitle {
+	margin-bottom: 3px;
+}
+
+.beside .duskChoice:not(.centered) > .choiceCards {
+	margin-top: 6px;
+	gap: 6px;
+}
+
+.beside .choiceCard {
+	padding: 5px 7px;
+}
+
+.beside .cardName {
+	margin-bottom: 3px;
+}
+
+.beside .cardPrice {
+	margin-top: 3px;
+}
+
+.beside .choiceSkip {
+	margin-top: 5px;
+}
+
+/* The vows and the result of today's challenge take the whole of a low window, so that
+   they end within it */
+.beside .duskChoice.centered {
+	width: 860px;
+	max-width: calc(100% - 16px);
+	max-height: calc(100% - 12px);
+	padding: 10px 14px;
+}
+
+.beside .vowCards {
+	grid-template-columns: repeat(4, 1fr);
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.beside .vowEnd {
+	display: flex;
+	align-items: center;
+	margin-top: 8px;
+}
+
+.beside .vowEnd > * {
+	flex: 1;
+	margin: 0;
+}
+
+.beside .dailyResult {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 20px;
 }
 
 /** The title (src/ui/title.ts), over the land at dusk, shown at --title **/

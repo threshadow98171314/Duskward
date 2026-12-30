@@ -4,17 +4,22 @@ import { DarknessView } from '../src/render/darkness.ts';
 import { EffectsView } from '../src/render/effects.ts';
 import { fakeCanvases } from './canvases.ts';
 
-// The effects, without a canvas to draw on (as in these tests), on a clock the test moves
+const LAYOUT = { world: { width: 484, height: 110 }, board: { rows: 8, columns: 8, cell: 60, pad: 2 } };
+
+// The effects, without canvases to draw on (as in these tests), on a clock the test moves
 function effectsView() {
 	const clock = { now: 0 };
-	const canvas = { getContext: () => null };
-	const view = new EffectsView(canvas as unknown as HTMLCanvasElement, {
-		width: 484, world: { height: 110 }, board: { top: 112, rows: 8, columns: 8, cell: 60, pad: 2 },
-	}, () => clock.now, () => 1);
+	const canvas = { getContext: () => null } as unknown as HTMLCanvasElement;
+	const view = new EffectsView({ world: canvas, board: canvas }, LAYOUT, () => clock.now, () => 1);
 	return { view, clock };
 }
 
 describe('the effects', () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	});
+
 	it('play out over their own time, then are forgotten', () => {
 		const { view, clock } = effectsView();
 		view.lanternBurst(3, 5);
@@ -87,14 +92,14 @@ describe('the effects', () => {
 	it('throw particles that fly, fall and fade, and keep only so many', () => {
 		const { view, clock } = effectsView();
 		// With the test's random numbers, a spray leaning all up flies straight sideways at full speed
-		view.spray(100, 50, 'red', { count: 1, speed: 100, life: 1000, gravity: 200, size: 2, upward: 1 });
+		view.spray('world', 100, 50, 'red', { count: 1, speed: 100, life: 1000, gravity: 200, size: 2, upward: 1 });
 		const [bit] = view.particles;
 		clock.now = 500;
 		expect(view.particleAt(bit, clock.now)).toEqual({ x: 150, y: 75, left: 0.5 });
 		clock.now = 1000;
 		view.draw();
 		expect(view.particles).toEqual([]);
-		view.spray(0, 0, 'red', { count: 450, speed: 10, life: 1000, gravity: 0, size: 2, upward: 0 });
+		view.spray('world', 0, 0, 'red', { count: 450, speed: 10, life: 1000, gravity: 0, size: 2, upward: 0 });
 		expect(view.particles).toHaveLength(400);
 	});
 
@@ -102,7 +107,33 @@ describe('the effects', () => {
 		const { view } = effectsView();
 		view.tileBits(3, 5, 'wood', 4);
 		expect(view.particles).toHaveLength(4);
-		expect(view.particles[0]).toMatchObject({ x: 332, y: 324, colour: '#7c5840' });
+		expect(view.particles[0]).toMatchObject({ over: 'board', x: 332, y: 212, colour: '#7c5840' });
+	});
+
+	it('go on over the world and over the board, each with a canvas that is left alone while nothing does', () => {
+		const drawn = fakeCanvases();
+		const clock = { now: 0 };
+		const canvases = { world: document.createElement('canvas'), board: document.createElement('canvas') };
+		const view = new EffectsView(canvases, LAYOUT, () => clock.now, () => 0.5);
+		// Which of them the next frame touches, and which can be seen after it
+		const frame = () => {
+			drawn.forEach((done) => done.length = 0);
+			view.draw();
+			return { touched: drawn.map((done) => done.length > 0), seen: [canvases.world, canvases.board].map((canvas) => canvas.style.visibility === '') };
+		};
+		expect(frame()).toEqual({ touched: [true, true], seen: [false, false] });
+		expect(frame()).toEqual({ touched: [false, false], seen: [false, false] });
+		view.lanternBurst(1, 1);
+		expect(frame()).toEqual({ touched: [false, true], seen: [false, true] });
+		view.sparks(100);
+		expect(frame()).toEqual({ touched: [true, true], seen: [true, true] });
+		// Wiped clean once more after the last of it
+		clock.now = 5000;
+		expect(frame()).toEqual({ touched: [true, true], seen: [false, false] });
+		expect(frame()).toEqual({ touched: [false, false], seen: [false, false] });
+		// A canvas made larger or smaller has to be drawn again
+		view.fit('board', 2, { left: 45, right: 45, top: 0 });
+		expect(frame().touched).toEqual([false, true]);
 	});
 
 	it('find the icon of each item by its name', () => {
@@ -136,6 +167,15 @@ describe('the dark of night', () => {
 		// The lantern flickers, but only a little
 		expect(lantern.reach).toBeGreaterThan(72 * 0.9);
 		expect(lantern.reach).toBeLessThan(72 * 1.1);
+	});
+
+	it('goes on past the village to each side, in whole pixels of its canvas', () => {
+		fakeCanvases();
+		const canvas = document.createElement('canvas');
+		const view = new DarknessView(canvas, { width: 484, height: 110 }, () => 0);
+		// Half as sharp as the game: a pixel for every two
+		view.fit(1, 7);
+		expect([canvas.width, canvas.style.marginLeft, canvas.style.width]).toEqual([246, '-2px', '492px']);
 	});
 
 	it('is there at once in a game loaded at night, and catches up with the page before each frame', () => {

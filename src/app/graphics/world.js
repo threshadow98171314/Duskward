@@ -13,9 +13,10 @@ import { element, settle } from '../../ui/dom.ts';
 // (src/render/sky.ts), the village's buildings and stockpile in front of it (src/render/village.ts),
 // and the keeper, the monsters, the chests and what flies between them in front of
 // the buildings (src/render/actors.ts), and behind them the dragon or the Eclipse
-// while it is out (src/render/dragon.ts, src/render/eclipse.ts). The sky, and the earth
-// the village stands on (src/render/ground.ts), are the land: it lies behind the board
-// too, and goes on to the edges of the window.
+// while it is out (src/render/dragon.ts, src/render/eclipse.ts), and the effects over all
+// of it (src/render/effects.ts). The sky, and the earth the village stands on
+// (src/render/ground.ts), are the land: it lies behind the board too, and goes on to the
+// edges of the window. The board may also be beside the world (src/ui/fit.ts).
 
 // The keeper and the monsters are drawn at most this far past the world's sides and top
 var ACTORS_SIDE = 120;
@@ -37,6 +38,7 @@ function el() {
 		makeVillage();
 		makeActors();
 		makeDarkness();
+		_el.append(BoardGraphics.effects().canvases.world);
 	}
 	return _el;
 }
@@ -207,15 +209,19 @@ export default {
 	},
 
 	// Makes the canvases as sharp as the screen shows them, and the land as large as the
-	// window: margins says how far it goes on past the world, and earth how much of it
-	// lies under the world. A canvas that changes is blank until it is drawn again.
-	fit: function(ratio, margins, earth) {
+	// window: land says how far it goes on past the world, to its left and right, above it
+	// and below the ground. What goes on in the world goes as far, but for the board: that
+	// may be this far to its right. A canvas that changes is blank until it is drawn again.
+	fit: function(ratio, land, board) {
 		el();
-		sky.fit(ratio, margins);
+		var middle = village.size.width / 2;
+		var left = land.left, right = Math.min(land.right, board), top = land.top;
+		sky.fit(ratio, { left: left, right: land.right, top: top });
+		ground.fit({ left: middle + left, right: middle + land.right, down: land.below });
 		village.fit(ratio);
-		actors.fit(ratio, { side: Math.min(ACTORS_SIDE, margins.side), top: Math.min(ACTORS_TOP, margins.top) });
-		ground.fit(earth.width, earth.height);
-		darkness.fit(margins.side);
+		actors.fit(ratio, { left: Math.min(ACTORS_SIDE, left), right: Math.min(ACTORS_SIDE, right), top: Math.min(ACTORS_TOP, top) });
+		darkness.fit(left, right);
+		BoardGraphics.effects().fit('world', ratio, { left: left, right: right, top: top });
 		[sky, village, actors, darkness].forEach(function(view) {
 			view.draw();
 		});

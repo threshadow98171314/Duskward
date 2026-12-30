@@ -7,6 +7,7 @@ import Hud from './hud.js';
 import { BoardView } from '../../render/board.ts';
 import { EffectsView } from '../../render/effects.ts';
 import { ResourceFlights } from '../../ui/flights.ts';
+import { WORLD_HEIGHT } from '../../ui/fit.ts';
 import { element } from '../../ui/dom.ts';
 
 // The board on screen. The tiles are drawn on a canvas (src/render/board.ts); this
@@ -20,9 +21,8 @@ var _el = null;
 var view = null;
 var effects = null;
 var flights = null;
-// The world sits this far above the board, and is this tall (see .world)
-var WORLD_TOP = 162;
-var WORLD_HEIGHT = 160;
+// The bits off the tiles fly this far past the sides of the board
+var BITS_FLY = 45;
 // A long chain, a powder keg and the power tiles going off shake the board
 var LONG_CHAIN = 8;
 var tiles = [];
@@ -103,18 +103,18 @@ function createBoard(rows, cols) {
 	return el;
 }
 
-// Effects over the world and the board, on a canvas in front of both; the whole
-// board moves while it shakes
+// Effects over the board and over the world, each on a canvas in front of it; the world
+// takes its own in (see ./world.js). The whole board moves while it shakes, and the
+// world with it.
 function makeEffects(board, cols, rows) {
-	var canvas = element('canvas', 'effectsCanvas');
-	board.appendChild(canvas);
+	var canvases = { board: element('canvas', 'effectsCanvas'), world: element('canvas', 'effectsCanvas') };
+	board.appendChild(canvases.board);
 	if(effects != null) {
 		effects.stop();
 	}
-	effects = new EffectsView(canvas, {
-		width: CELL * cols + 2 * BOARD_PAD,
-		world: { height: WORLD_HEIGHT },
-		board: { top: WORLD_TOP, rows: rows, columns: cols, cell: CELL, pad: BOARD_PAD }
+	effects = new EffectsView(canvases, {
+		world: { width: CELL * cols + 2 * BOARD_PAD, height: WORLD_HEIGHT },
+		board: { rows: rows, columns: cols, cell: CELL, pad: BOARD_PAD }
 	});
 	effects.onShake = function(dx, dy) {
 		board.style.translate = dx || dy ? dx + 'px ' + dy + 'px' : '';
@@ -192,16 +192,27 @@ function drawFillBoard(tileString) {
 
 // Where what is gathered goes, as a point in the board's own pixels: off one side of
 // the world; to the stockpile, at the left of the village; or to a part of the
-// interface, which is wherever the window has room for it
-var STOCKPILE = [32, -20];
+// interface. The window decides where all of these are.
+var STOCKPILE = 30;
 function placeOnBoard(place, side) {
+	var at = null;
 	if(place == 'side') {
-		return [side == 'left' ? 0 : G.worldWidth(), -20];
+		at = inWorld(side == 'left' ? 0 : G.worldWidth());
+	} else if(place != 'stores') {
+		at = Hud.placeOf(place) || Hud.placeOf('hearts');
 	}
-	var at = place == 'stores' ? null : Hud.placeOf(place) || Hud.placeOf('hearts');
+	at = at || inWorld(STOCKPILE);
 	var rect = _el.getBoundingClientRect();
 	var scale = rect.width / size().width;
-	return at && scale > 0 ? [(at.x - rect.left) / scale, (at.y - rect.top) / scale] : STOCKPILE;
+	return scale > 0 ? [(at.x - rect.left) / scale, (at.y - rect.top) / scale] : [0, 0];
+}
+
+// A place in the world on the screen, a little above the ground
+var ABOVE_GROUND = 20;
+function inWorld(x) {
+	var rect = G.world().getBoundingClientRect();
+	var scale = rect.width / G.worldWidth();
+	return { x: rect.left + x * scale, y: rect.bottom - ABOVE_GROUND * scale };
 }
 
 // What a matched tile gathers flies off to where it goes: by day, to the stockpile,
@@ -324,11 +335,16 @@ export default {
 	// The board's size with its frame, in the game's pixels
 	size: size,
 
-	// Makes the canvases as sharp as the screen shows them. The effects reach past the
-	// board, over the world and to the edges of the window: margins says how far.
-	fit: function(ratio, margins) {
+	// How wide the frame's line is on this screen: a browser has it end on a whole pixel
+	// of the screen
+	border: function() {
+		return parseFloat(getComputedStyle(_el).borderTopWidth) || BOARD_BORDER;
+	},
+
+	// Makes the canvases as sharp as the screen shows them
+	fit: function(ratio) {
 		view.fit(ratio);
-		effects.fit(ratio, margins);
+		effects.fit('board', ratio, { left: BITS_FLY, right: BITS_FLY, top: 0 });
 		view.draw();
 		effects.draw();
 	},

@@ -15,8 +15,8 @@ import { DAILY } from '../../content/daily.ts';
 // panels: the keeper's, with the time of day, their level and their status, and the
 // panel of what can be pressed, with the building raised next, the dusk skills, magic
 // and the items. In a wide window the panels are at the board's sides; in a tall one,
-// such as a phone held upright, what is in them lines up below the board (see
-// layout.css). The story's boxes, the choices, the records and the menu are in the
+// such as a phone held upright, what is in them lines up below the board, and on a phone
+// held sideways below the world, with the board beside them (see layout.css). The story's boxes, the choices, the records and the menu are in the
 // same layer, over the dock.
 
 // How often the time of day and the next building are looked at again

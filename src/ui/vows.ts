@@ -51,8 +51,9 @@ export function chooseVows(parent: HTMLElement, offer: VowOffer, done: (vows: st
 	};
 	const panel = element('div', 'duskChoice centered vowChoice hidden',
 		element('div', 'choiceSpeaker', offer.speaker), element('div', 'choiceText', offer.text),
-		element('div', 'vowCards', ...cards), total,
-		element('div', 'panelButton vowBegin', offer.begin), element('div', 'choiceSkip', offer.back));
+		element('div', 'vowCards', ...cards),
+		element('div', 'vowEnd', total,
+			element('div', 'panelButton vowBegin', offer.begin), element('div', 'choiceSkip', offer.back)));
 	show();
 
 	const listening = new AbortController();

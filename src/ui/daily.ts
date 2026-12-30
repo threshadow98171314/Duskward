@@ -40,16 +40,19 @@ export function showDailyResult(parent: HTMLElement, view: DailyResultView, acti
 	const copy = element('div', 'panelButton dailyCopy', view.copy);
 	const again = element('div', 'panelButton dailyAgain', view.again);
 	const toTitle = element('div', 'choiceSkip dailyToTitle', view.toTitle);
+	// How it went, and what to do next: one under the other, or side by side where the
+	// window is too low for that
 	const panel = element('div', 'duskChoice centered dailyResult hidden',
-		element('div', 'choiceSpeaker', view.heading),
-		element('div', 'dailyOutcome', view.outcome),
-		element('div', 'choiceNote', view.vow),
-		element('div', 'dailyTally', ...view.rows.map(({ label, count, points }) =>
-			element('div', 'dailyRow', element('span', 'dailyLabel', label), element('span', 'dailyCount', String(count)),
-				element('span', 'dailyPoints', '+' + points)))),
-		element('div', 'dailyTotal', view.total),
-		element('div', 'dailyBest', view.best),
-		share, copy, again, toTitle);
+		element('div', 'dailyHow',
+			element('div', 'choiceSpeaker', view.heading),
+			element('div', 'dailyOutcome', view.outcome),
+			element('div', 'choiceNote', view.vow),
+			element('div', 'dailyTally', ...view.rows.map(({ label, count, points }) =>
+				element('div', 'dailyRow', element('span', 'dailyLabel', label), element('span', 'dailyCount', String(count)),
+					element('span', 'dailyPoints', '+' + points)))),
+			element('div', 'dailyTotal', view.total),
+			element('div', 'dailyBest', view.best)),
+		element('div', 'dailyNext', share, copy, again, toTitle));
 
 	// The text is selected first, so it can be copied by hand if nothing else works
 	onPress(copy, () => {

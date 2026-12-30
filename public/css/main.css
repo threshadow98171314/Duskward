@@ -331,7 +331,6 @@
 	position: absolute;
 	z-index: 2;
 	left: 0;
-	top: -162px;
 	width: 100%;
 	height: 160px;
 }
@@ -344,13 +343,17 @@
 	top: 0;
 }
 
-/* Effects over the world and the board (src/render/effects.ts), from the top of the world */
+/* Effects over the board, and over everything in the world (src/render/effects.ts) */
 .effectsCanvas {
 	position: absolute;
 	z-index: 3;
 	left: 0;
-	top: -162px;
+	top: 0;
 	pointer-events: none;
+}
+
+.world > .effectsCanvas {
+	z-index: 11;
 }
 
 /* The keeper, the monsters and the chests, in front of the buildings (src/render/actors.ts);

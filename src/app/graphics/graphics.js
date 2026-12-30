@@ -237,6 +237,7 @@ function layOut() {
 	var density = window.devicePixelRatio || 1;
 	var dock = Hud.dockHeight() || DOCK_HEIGHT;
 	var fit = fitWindow(page, BoardGraphics.size(), dock, density);
+	var world = fit.world;
 	var titleFit = fitTitle(page);
 	var sizes = {
 		'page-width': page.width,
@@ -245,6 +246,10 @@ function layOut() {
 		'board-top': fit.board.top,
 		'board-width': fit.board.width,
 		'board-height': fit.board.height,
+		'world-left': world.left,
+		'ground': world.ground,
+		'column': fit.column,
+		'frame': BoardGraphics.border(),
 		'panel': fit.panel,
 		'dock-height': dock,
 		'horizon': page.height * TITLE_HORIZON
@@ -253,26 +258,28 @@ function layOut() {
 		root.style.setProperty('--' + name, sizes[name] + 'px');
 	});
 	root.style.setProperty('--scale', fit.scale);
+	root.style.setProperty('--zoom', world.scale / fit.scale);
 	root.style.setProperty('--hud', fit.hud);
 	root.style.setProperty('--title', titleFit.scale);
 	body.toggle('wide', fit.wide);
 	body.toggle('tall', !fit.wide);
+	body.toggle('beside', fit.beside);
 	body.toggle('roomy', fit.roomy);
 	body.toggle('short', fit.wide && (page.height - fit.board.top) / fit.hud < SHORT_BESIDE);
 	body.toggle('titleAcross', titleFit.wide);
 	cellOnScreen = BoardGraphics.cellSize() * fit.scale;
 
-	// The land reaches the edges of the window, whatever the game's scale is
-	var side = Math.ceil(fit.board.left / fit.scale) + 3;
+	// The land reaches the edges of the window, whatever the game's scale is, and a little
+	// past them, as a browser may draw it a pixel off
 	var low = body.contains('titleScreen') || landRises;
-	var ground = low ? Math.max(page.height * TITLE_HORIZON, fit.board.top) : fit.board.top;
-	var above = Math.max(0, Math.ceil(ground / fit.scale - WORLD_HEIGHT));
-	var ratio = sharpness(fit.scale, density);
-	WorldGraphics.fit(ratio, { side: side, top: above }, {
-		width: Math.ceil(page.width / fit.scale) + 2,
-		height: Math.ceil((page.height - fit.board.top) / fit.scale) + 1
-	});
-	BoardGraphics.fit(ratio, { side: side, top: Math.max(0, Math.ceil(fit.board.top / fit.scale - WORLD_HEIGHT)) });
+	var ground = low ? Math.max(page.height * TITLE_HORIZON, world.ground) : world.ground;
+	WorldGraphics.fit(sharpness(world.scale, density), {
+		left: Math.ceil(world.left / world.scale) + 1,
+		right: Math.ceil((page.width - world.left - world.width) / world.scale) + 1,
+		top: Math.max(0, Math.ceil(ground / world.scale - WORLD_HEIGHT) + 1),
+		below: Math.ceil((page.height - world.ground) / world.scale) + 1
+	}, fit.beside ? Math.round((fit.board.left - world.left - world.width) / world.scale) : Infinity);
+	BoardGraphics.fit(sharpness(fit.scale, density));
 }
 
 // The page changes size with the window, and as the full screen comes and goes

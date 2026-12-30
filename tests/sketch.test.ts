@@ -116,7 +116,7 @@ describe('a surface', () => {
 		expect(touches(1032, 1)).toBe(true);
 		surface.fit(3);
 		expect(touches(1048, 1)).toBe(false);
-		surface.fit(3, { side: 10, top: 0 });
+		surface.fit(3, { left: 0, right: 10, top: 0 });
 		expect(touches(1064, 1)).toBe(true);
 	});
 

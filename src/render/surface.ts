@@ -11,7 +11,8 @@ import { Sketch, type Pen } from './sketch.ts';
 
 // How far past its part of the game a canvas shows, in the game's own pixels
 export interface Margins {
-	side: number;
+	left: number;
+	right: number;
 	top: number;
 }
 
@@ -61,7 +62,7 @@ export interface Stamp {
 export class Surface {
 	readonly ctx: CanvasRenderingContext2D | null;
 	ratio = 0;
-	margins: Margins = { side: 0, top: 0 };
+	margins: Margins = { left: 0, right: 0, top: 0 };
 
 	// What the canvas shows, since when, and the frame being drawn
 	private showing = new Sketch();
@@ -77,7 +78,8 @@ export class Surface {
 	// Gives each of the game's pixels this many of the canvas's, and shows this much
 	// around. A canvas made larger or smaller is blank until it is next drawn.
 	fit(ratio: number, margins: Margins = this.margins): void {
-		if (ratio === this.ratio && margins.side === this.margins.side && margins.top === this.margins.top) {
+		const { left: atLeft, right: atRight, top: above } = this.margins;
+		if (ratio === this.ratio && margins.left === atLeft && margins.right === atRight && margins.top === above) {
 			return;
 		}
 		if (ratio !== this.ratio) {
@@ -112,8 +114,8 @@ export class Surface {
 
 	// All the canvas shows, measured from the top left of its part of the game
 	shown(): { left: number; top: number; width: number; height: number } {
-		const { side, top } = this.margins;
-		return { left: -side, top: -top, width: this.width + 2 * side, height: this.height + top };
+		const { left, right, top } = this.margins;
+		return { left: -left, top: -top, width: this.width + left + right, height: this.height + top };
 	}
 
 	// The canvas wiped clean for the next frame, to be drawn on in the game's own

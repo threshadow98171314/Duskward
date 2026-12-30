@@ -46,12 +46,13 @@ export class DarknessView {
 		private readonly now: () => number = () => performance.now(),
 	) {
 		this.surface = new Surface(canvas, size.width, size.height);
-		this.fit(0);
+		this.fit(0, 0);
 	}
 
-	// How far the dark goes on past the village, at both sides
-	fit(side: number): void {
-		this.surface.fit(RATIO, { side, top: 0 });
+	// How far the dark goes on past the village, at each side: in whole pixels of the
+	// canvas, as one it covers only part of would never be wiped clean
+	fit(left: number, right: number): void {
+		this.surface.fit(RATIO, { left: Math.ceil(left * RATIO) / RATIO, right: Math.floor(right * RATIO) / RATIO, top: 0 });
 	}
 
 	setNight(night: boolean, fade = true): void {

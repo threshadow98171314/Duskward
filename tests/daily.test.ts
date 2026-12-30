@@ -351,6 +351,13 @@ describe('the result of the challenge', () => {
 		expect(share?.readOnly).toBe(true);
 	});
 
+	it('keeps how it went apart from what to do next, for a low window to have them side by side', () => {
+		const panel = showDailyResult(document.body, view, actions(true));
+		expect([...panel.children].map((part) => part.className)).toEqual(['dailyHow', 'dailyNext']);
+		expect(panel.querySelector('.dailyHow')?.textContent).toMatch(/^Daily .*Best!$/);
+		expect(panel.querySelectorAll('.dailyNext > .dailyCopy, .dailyNext > .dailyAgain, .dailyNext > .dailyToTitle')).toHaveLength(3);
+	});
+
 	it('copies the text, the way the page can', async () => {
 		vi.mocked(document.execCommand).mockReturnValue(true);
 		const ways = actions(false);

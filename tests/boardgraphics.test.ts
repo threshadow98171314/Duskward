@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EventManager from '../src/app/eventmanager.js';
+import GameBoard from '../src/app/gameboard.js';
 import BoardGraphics from '../src/app/graphics/gameboard.js';
+import Graphics from '../src/app/graphics/graphics.js';
+import Hud from '../src/app/graphics/hud.js';
 import Settings from '../src/app/settings.js';
+import { RESOURCES } from '../src/content/resources.ts';
 
-// The board on screen, without a canvas to draw on: how long each animation makes the game wait
+// The board on screen, without a canvas to draw on: how long each animation makes the game
+// wait, and where what is gathered flies to
 describe('the board on screen', () => {
 	let speed: number;
 
@@ -43,5 +48,33 @@ describe('the board on screen', () => {
 		speed = 0.75;
 		expect(draw('swap', swap)).toBeCloseTo(266.67);
 		expect(draw('clear', {})).toBe(400);
+	});
+
+	it('sends what is gathered to where it goes on the screen, wherever the window has put the world', () => {
+		const layer = document.createElement('div');
+		vi.spyOn(Hud, 'flights').mockReturnValue(layer);
+		vi.spyOn(Hud, 'placeOf').mockImplementation((name: string) => name === 'hearts' ? { x: 150, y: 160 } : null);
+		vi.spyOn(GameBoard, 'shouldDrawResourceEffect').mockReturnValue(true);
+		vi.spyOn(Graphics, 'worldWidth').mockReturnValue(484);
+		const show = (part: Element, left: number, top: number, width: number, height: number) =>
+			vi.spyOn(part, 'getBoundingClientRect').mockReturnValue({ left, top, width, height, bottom: top + height } as DOMRect);
+		// Where a match sends it, from the top left of the board and in the board's own pixels
+		const sent = (type: object, isNight: boolean, side = 'left') => {
+			draw('match', { ...match(1), removed: [{ position: { row: 0, col: 0 }, type }], isNight, side });
+			return (layer.lastElementChild as HTMLElement).style.transform.replace(/ scale.*/, '');
+		};
+		const { Wood, Grain } = RESOURCES;
+		// The world at the left of the board, both at half their size
+		show(BoardGraphics.el(), 300, 10, 244, 244);
+		show(Graphics.world(), 20, 40, 242, 80);
+		expect(sent(Wood, false)).toBe('translate3d(-530px, 200px, 0px)');
+		expect(sent(Grain, true, 'left')).toBe('translate3d(-560px, 200px, 0px)');
+		expect(sent(Grain, true, 'right')).toBe('translate3d(-76px, 200px, 0px)');
+		expect(sent(Grain, false)).toBe('translate3d(-300px, 300px, 0px)');
+		// The world on top of the board
+		show(BoardGraphics.el(), 20, 120, 244, 244);
+		expect(sent(Wood, false)).toBe('translate3d(30px, -20px, 0px)');
+		// The shield is not in sight yet: to the hearts
+		expect(sent(Wood, true)).toBe('translate3d(260px, 80px, 0px)');
 	});
 });

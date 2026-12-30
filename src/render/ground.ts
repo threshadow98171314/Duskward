@@ -48,36 +48,48 @@ function chance(x: number, y: number, salt: number): number {
 	return createRandom((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)).next();
 }
 
+// How much of the earth shows: so far to each side of the middle of the village, and so
+// far down
+export interface Earth {
+	left: number;
+	right: number;
+	down: number;
+}
+
 export class GroundView {
+	private shown: Earth = { left: 0, right: 0, down: 0 };
+
 	constructor(private readonly day: HTMLCanvasElement, private readonly night: HTMLCanvasElement) {}
 
-	// Fills this much of the window, measured from the middle of the village
-	fit(width: number, height: number): void {
+	// Fills this much of the window, in whole pixels. The canvases start at the middle of
+	// the village (see .ground), and are moved to where the earth begins.
+	fit(earth: Earth): void {
+		const left = Math.ceil(earth.left), right = Math.ceil(earth.right), down = Math.ceil(earth.down);
+		if (left === this.shown.left && right === this.shown.right && down === this.shown.down) {
+			return;
+		}
+		this.shown = { left, right, down };
 		for (const [canvas, look] of [[this.day, DAY], [this.night, NIGHT]] as const) {
-			const across = 2 * Math.ceil(width / 2), down = Math.ceil(height);
-			if (canvas.width === across && canvas.height === down) {
-				continue;
-			}
-			canvas.width = across;
+			canvas.width = left + right;
 			canvas.height = down;
-			canvas.style.width = across + 'px';
+			canvas.style.width = left + right + 'px';
 			canvas.style.height = down + 'px';
+			canvas.style.marginLeft = -left + 'px';
 			const ctx = canvas.getContext('2d');
 			if (ctx !== null) {
-				ctx.translate(across / 2, 0);
-				draw(ctx, across / 2, down, look);
+				ctx.translate(left, 0);
+				draw(ctx, this.shown, look);
 			}
 		}
 	}
 }
 
-// Draws the earth from half the width to the left of the village's middle to half the
-// width to its right
-function draw(ctx: CanvasRenderingContext2D, half: number, height: number, look: Look): void {
+function draw(ctx: CanvasRenderingContext2D, earth: Earth, look: Look): void {
+	const { left, right, down } = earth;
 	ctx.fillStyle = look.soil[look.soil.length - 1];
-	ctx.fillRect(-half, 0, 2 * half, height);
+	ctx.fillRect(-left, 0, left + right, down);
 	// From the deepest layer up, each over the one below it
-	const first = Math.floor(-half / STEP), last = Math.ceil(half / STEP);
+	const first = Math.floor(-left / STEP), last = Math.ceil(right / STEP);
 	for (let layer = LAYERS.length - 1; layer >= 0; layer--) {
 		ctx.fillStyle = look.soil[layer];
 		for (let step = first; step < last; step++) {
@@ -87,13 +99,13 @@ function draw(ctx: CanvasRenderingContext2D, half: number, height: number, look:
 			ctx.fillRect(step * STEP, 0, STEP, LAYERS[layer] + Math.round(wave * RAGGED / 2) * 2 + rough * 2);
 		}
 	}
-	scatter(half, height, PATCH, (x, y, roll, size) => {
+	scatter(earth, PATCH, (x, y, roll, size) => {
 		if (roll < 0.55) {
 			ctx.fillStyle = roll < 0.25 ? look.light : look.dark;
 			ctx.fillRect(x, y, size < 0.5 ? 2 : 4, 2);
 		}
 	});
-	scatter(half, height, STONES, (x, y, roll, size) => {
+	scatter(earth, STONES, (x, y, roll, size) => {
 		if (roll < 0.5) {
 			const wide = 6 + Math.floor(size * 4) * 2;
 			ctx.fillStyle = look.stone[1];
@@ -106,23 +118,23 @@ function draw(ctx: CanvasRenderingContext2D, half: number, height: number, look:
 	});
 	// The grass, with blades hanging over the soil here and there
 	ctx.fillStyle = look.grass[1];
-	ctx.fillRect(-half, 0, 2 * half, GRASS);
-	for (let blade = Math.floor(-half / 3); blade < half / 3; blade++) {
+	ctx.fillRect(-left, 0, left + right, GRASS);
+	for (let blade = Math.floor(-left / 3); blade < right / 3; blade++) {
 		const roll = chance(blade, 0, 2);
 		if (roll < 0.4) {
 			ctx.fillRect(blade * 3, GRASS, 2, roll < 0.15 ? 4 : 2);
 		}
 	}
 	ctx.fillStyle = look.grass[0];
-	ctx.fillRect(-half, 0, 2 * half, 2);
+	ctx.fillRect(-left, 0, left + right, 2);
 }
 
 // Goes over the earth below the grass a patch at a time, with a place in each patch
 // and two numbers of its own
-function scatter(half: number, height: number, patch: number,
+function scatter({ left, right, down }: Earth, patch: number,
 	put: (x: number, y: number, roll: number, size: number) => void): void {
-	for (let row = 0; row * patch < height; row++) {
-		for (let column = Math.floor(-half / patch); column * patch < half; column++) {
+	for (let row = 0; row * patch < down; row++) {
+		for (let column = Math.floor(-left / patch); column * patch < right; column++) {
 			const x = column * patch + 2 * Math.floor(chance(column, row, patch) * patch / 2);
 			const y = GRASS + 5 + row * patch + 2 * Math.floor(chance(column, row, patch + 1) * patch / 2);
 			put(x, y, chance(column, row, patch + 2), chance(column, row, patch + 3));

@@ -208,6 +208,12 @@ describe('choosing vows', () => {
 		expect(done).toHaveBeenCalledTimes(1);
 	});
 
+	it('ends with the total and both buttons, for a low window to have them in one row', () => {
+		const panel = chooseVows(document.createElement('div'), offer([]), vi.fn());
+		expect(panel.lastElementChild?.className).toBe('vowEnd');
+		expect([...(panel.lastElementChild?.children ?? [])].map((part) => part.textContent)).toEqual(['none', 'Begin', 'Back']);
+	});
+
 	it('can be turned back from', () => {
 		const done = vi.fn();
 		const panel = chooseVows(document.createElement('div'), offer([]), done);

@@ -1,23 +1,29 @@
-// Effects over the world and the board, drawn on a canvas in front of both: the
-// bands of light when a lantern tile bursts, the board lighting up when a sun tile
-// does, the beam of a level gained, the blast of a bomb, the loot found in a chest,
-// the rays and the drops of shadow of the Eclipse's strikes, the dragon's fireballs
-// and the flashes of what it blows up (and of itself, blown apart), the bits flying
-// off cleared tiles, sparks, smoke and dust, and the whole board shaking when
-// something big goes off. Each effect plays out over its own time and is then
-// forgotten. The beam and the blasts reach as far past the village as the canvas
-// shows (see ./surface.ts), which is the whole window: so while nothing goes on, the
+// Effects over the world and over the board: the bands of light when a lantern tile
+// bursts, the board lighting up when a sun tile does, the beam of a level gained, the
+// blast of a bomb, the loot found in a chest, the rays and the drops of shadow of the
+// Eclipse's strikes, the dragon's fireballs and the flashes of what it blows up (and of
+// itself, blown apart), the bits flying off cleared tiles, sparks, smoke and dust, and
+// the whole board shaking when something big goes off. Each effect plays out over its
+// own time and is then forgotten.
+//
+// The world and the board each have a canvas for them, in front of everything else
+// there, as the two may lie apart and be shown at different sizes (src/ui/fit.ts). The
+// beam and the blasts reach as far past the village as its canvas shows (see
+// ./surface.ts), which can be the whole window: so while nothing goes on over it, a
 // canvas is left alone, and kept out of the page's way.
 
 import { SPRITES } from '../content/sprites.ts';
 import { materialColour } from './village.ts';
 import { Surface, type Margins } from './surface.ts';
 
+// What an effect goes on over, and so whose canvas it is drawn on
+export type Place = 'world' | 'board';
+const PLACES: Place[] = ['world', 'board'];
+
 export interface EffectsLayout {
-	width: number;
-	// The world, from the top of the canvas; the board's grid starts below it
-	world: { height: number };
-	board: { top: number; rows: number; columns: number; cell: number; pad: number };
+	world: { width: number; height: number };
+	// The board's grid of tiles, this far within its canvas
+	board: { rows: number; columns: number; cell: number; pad: number };
 }
 
 // A point over the world or the board
@@ -68,6 +74,7 @@ const MOST_RATIO = 2;
 // A bit flying off something: where and when it set off, its speed (px/s), how hard
 // it falls (px/s²), its colour and size, and how long it lasts
 export interface Particle {
+	over: Place;
 	x: number;
 	y: number;
 	vx: number;
@@ -102,34 +109,54 @@ function lastsOf(effect: Effect): number {
 	return 'lasts' in effect ? effect.lasts : LASTS[effect.kind];
 }
 
+// Tiles burst over the board; everything else goes on over the world
+function placeOf(effect: Effect): Place {
+	return effect.kind === 'row' || effect.kind === 'column' || effect.kind === 'board' ? 'board' : 'world';
+}
+
+// One of the two canvases, and whether it has nothing on it
+interface Pane {
+	canvas: HTMLCanvasElement;
+	surface: Surface;
+	blank: boolean;
+}
+
+function paneOf(canvas: HTMLCanvasElement, width: number, height: number): Pane {
+	return { canvas, surface: new Surface(canvas, width, height), blank: false };
+}
+
 export class EffectsView {
 	// Called with how far to move the board while it shakes (0, 0 once it is still)
 	onShake: ((dx: number, dy: number) => void) | null = null;
 
-	private readonly surface: Surface;
+	private readonly panes: Record<Place, Pane>;
 	readonly effects: Effect[] = [];
 	// The level of each kind of tile, for the colours of the bits off cleared tiles
 	levels: Record<string, number> = {};
 	readonly particles: Particle[] = [];
-	// Whether the canvas has nothing on it
-	private blank = false;
 	private shaking: { start: number; duration: number; strength: number } | null = null;
 	private frame = 0;
 
 	constructor(
-		private readonly canvas: HTMLCanvasElement,
+		readonly canvases: Record<Place, HTMLCanvasElement>,
 		readonly layout: EffectsLayout,
 		private readonly now: () => number = () => performance.now(),
 		private readonly random: () => number = Math.random,
 	) {
-		this.surface = new Surface(canvas, layout.width, this.height());
-		this.surface.sheet(SPRITES.items?.sheet);
+		const { world, board } = layout;
+		this.panes = {
+			world: paneOf(canvases.world, world.width, world.height),
+			board: paneOf(canvases.board, board.columns * board.cell + 2 * board.pad, board.rows * board.cell + 2 * board.pad),
+		};
+		this.panes.world.surface.sheet(SPRITES.items?.sheet);
 	}
 
-	// How sharply the effects are drawn, and how far they reach past the village
-	fit(ratio: number, margins: Margins): void {
-		this.surface.fit(Math.min(MOST_RATIO, ratio), margins);
-		this.blank = false;
+	// How sharply the effects over the world or the board are drawn, and how far they
+	// reach past it
+	fit(place: Place, ratio: number, margins: Margins): void {
+		const pane = this.panes[place];
+		pane.surface.fit(Math.min(MOST_RATIO, ratio), margins);
+		pane.blank = false;
 	}
 
 	// A lantern tile burst: light runs along its row and down its column
@@ -171,18 +198,18 @@ export class EffectsView {
 
 	// Something flying straight from one point to another, turned the way it flies
 	bolt(sprite: string, from: Point, to: Point, lasts: number): void {
-		this.surface.sheet(SPRITES[sprite]?.sheet);
+		this.panes.world.surface.sheet(SPRITES[sprite]?.sheet);
 		this.effects.push({ kind: 'bolt', sprite, from, to, start: this.now(), lasts });
 	}
 
-	// Particles from a point, in a colour
-	spray(x: number, y: number, colour: string, spray: Spray): void {
+	// Particles from a point over the world or the board, in a colour
+	spray(over: Place, x: number, y: number, colour: string, spray: Spray): void {
 		const born = this.now();
 		for (let i = 0; i < spray.count; i++) {
 			const angle = -Math.PI / 2 + (this.random() * 2 - 1) * Math.PI * (1 - spray.upward / 2);
 			const speed = spray.speed * (0.4 + 0.6 * this.random());
 			this.particles.push({
-				x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, gravity: spray.gravity,
+				over, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, gravity: spray.gravity,
 				born, life: spray.life * (0.7 + 0.3 * this.random()), colour, size: spray.size,
 			});
 		}
@@ -194,25 +221,25 @@ export class EffectsView {
 	// Bits of a cleared tile fly off its cell, in the colour of what it gave
 	tileBits(row: number, column: number, kind: string, count: number): void {
 		const { board } = this.layout;
-		this.spray(board.pad + (column + 0.5) * board.cell, board.top + board.pad + (row + 0.5) * board.cell,
+		this.spray('board', board.pad + (column + 0.5) * board.cell, board.pad + (row + 0.5) * board.cell,
 			materialColour(kind, this.levels[kind] ?? 1), { count, speed: 160, life: 450, gravity: 500, size: 3, upward: 0.6 });
 	}
 
 	// Sparks where the keeper's blow lands
 	sparks(x: number): void {
-		this.spray(x, this.layout.world.height - 18, '#fff3c4', { count: 6, speed: 140, life: 220, gravity: 0, size: 2, upward: 0 });
+		this.spray('world', x, this.layout.world.height - 18, '#fff3c4', { count: 6, speed: 140, life: 220, gravity: 0, size: 2, upward: 0 });
 	}
 
 	// A fallen monster's last breath of shadow
 	smoke(x: number): void {
-		this.spray(x, this.layout.world.height - 12, 'rgba(48, 32, 72, 0.85)',
+		this.spray('world', x, this.layout.world.height - 12, 'rgba(48, 32, 72, 0.85)',
 			{ count: 12, speed: 45, life: 800, gravity: -30, size: 4, upward: 0.8 });
 	}
 
 	// Dust along the foot of a building that has just stood up
 	dust(x: number, width: number): void {
 		for (let i = 0; i < 5; i++) {
-			this.spray(x - width / 2 + width * (i + 0.5) / 5, this.layout.world.height - 2, '#c9b28a',
+			this.spray('world', x - width / 2 + width * (i + 0.5) / 5, this.layout.world.height - 2, '#c9b28a',
 				{ count: 3, speed: 50, life: 700, gravity: 40, size: 3, upward: 0.9 });
 		}
 	}
@@ -280,26 +307,35 @@ export class EffectsView {
 			}
 		}
 		this.applyShake(now);
+		for (const place of PLACES) {
+			this.drawOver(place, now);
+		}
+	}
+
+	private drawOver(place: Place, now: number): void {
+		const pane = this.panes[place];
+		const effects = this.effects.filter((effect) => placeOf(effect) === place);
+		const particles = this.particles.filter((particle) => particle.over === place);
 		// Most of the time there is nothing to draw, and nothing to wipe away
-		const quiet = this.effects.length === 0 && this.particles.length === 0;
-		if (quiet && this.blank) {
+		const quiet = effects.length === 0 && particles.length === 0;
+		if (quiet && pane.blank) {
 			return;
 		}
-		this.blank = quiet;
-		const ctx = this.surface.next();
+		pane.blank = quiet;
+		const ctx = pane.surface.next();
 		if (ctx === null) {
 			return;
 		}
-		this.canvas.style.visibility = quiet ? 'hidden' : '';
-		for (const effect of this.effects) {
+		pane.canvas.style.visibility = quiet ? 'hidden' : '';
+		for (const effect of effects) {
 			const t = this.progress(effect, now);
 			if (t !== null) {
 				ctx.save();
-				this.drawEffect(ctx, effect, t);
+				this.drawEffect(ctx, pane.surface, effect, t);
 				ctx.restore();
 			}
 		}
-		for (const particle of this.particles) {
+		for (const particle of particles) {
 			const place = this.particleAt(particle, now);
 			if (place !== null) {
 				ctx.globalAlpha = place.left;
@@ -320,10 +356,10 @@ export class EffectsView {
 		}
 	}
 
-	private drawEffect(ctx: CanvasRenderingContext2D, effect: Effect, t: number): void {
+	private drawEffect(ctx: CanvasRenderingContext2D, surface: Surface, effect: Effect, t: number): void {
 		const { board, world } = this.layout;
-		const sky = this.surface.shown();
-		const gridLeft = board.pad, gridTop = board.top + board.pad;
+		const sky = surface.shown();
+		const gridLeft = board.pad, gridTop = board.pad;
 		const gridWidth = board.columns * board.cell, gridHeight = board.rows * board.cell;
 		switch (effect.kind) {
 			case 'row':
@@ -368,9 +404,6 @@ export class EffectsView {
 			}
 			case 'blast': {
 				const grow = easeOut(t);
-				ctx.beginPath();
-				ctx.rect(sky.left, sky.top, sky.width, world.height - sky.top);
-				ctx.clip();
 				ctx.globalAlpha = 1 - grow;
 				ctx.fillStyle = 'white';
 				ctx.beginPath();
@@ -380,7 +413,7 @@ export class EffectsView {
 			}
 			case 'loot': {
 				const sprite = SPRITES.items;
-				const sheet = this.surface.ready(sprite?.sheet);
+				const sheet = surface.ready(sprite?.sheet);
 				const frame = sprite?.names?.indexOf(effect.name) ?? -1;
 				if (sprite === undefined || sheet === null || frame < 0) {
 					break;
@@ -402,7 +435,7 @@ export class EffectsView {
 				ctx.lineWidth = look.width;
 				// Shadows are not scaled with the rest of the canvas
 				ctx.shadowColor = look.glow;
-				ctx.shadowBlur = look.blur * this.surface.ratio;
+				ctx.shadowBlur = look.blur * surface.ratio;
 				ctx.beginPath();
 				ctx.moveTo(from.x, from.y);
 				ctx.lineTo(to.x, to.y);
@@ -414,7 +447,7 @@ export class EffectsView {
 				ctx.globalAlpha = 1 - 0.8 * fall;
 				ctx.fillStyle = '#3a2350';
 				ctx.shadowColor = '#b894cc';
-				ctx.shadowBlur = 3 * this.surface.ratio;
+				ctx.shadowBlur = 3 * surface.ratio;
 				ctx.beginPath();
 				for (const x of effect.xs) {
 					ctx.roundRect(x - 2, effect.y + DROP_FALL * fall, 4, 8, 2);
@@ -424,9 +457,6 @@ export class EffectsView {
 			}
 			case 'flash': {
 				const grow = easeOut(t);
-				ctx.beginPath();
-				ctx.rect(sky.left, sky.top, sky.width, world.height - sky.top);
-				ctx.clip();
 				ctx.globalAlpha = 1 - grow;
 				ctx.fillStyle = 'white';
 				ctx.beginPath();
@@ -436,7 +466,7 @@ export class EffectsView {
 			}
 			case 'bolt': {
 				const sprite = SPRITES[effect.sprite];
-				const sheet = this.surface.ready(sprite?.sheet);
+				const sheet = surface.ready(sprite?.sheet);
 				if (sprite === undefined || sheet === null) {
 					break;
 				}
@@ -451,10 +481,5 @@ export class EffectsView {
 				break;
 			}
 		}
-	}
-
-	private height(): number {
-		const { board } = this.layout;
-		return board.top + board.rows * board.cell + 2 * board.pad;
 	}
 }

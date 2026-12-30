@@ -80,7 +80,7 @@ describe('the sky', () => {
 	it('covers the whole sky with stars by night, one piece after another and never as a pattern', () => {
 		const canvases = fakeCanvases();
 		const view = new SkyView(document.createElement('canvas'), { width: 480, height: 110 }, () => 0);
-		view.fit(2, { side: 500, top: 130 });
+		view.fit(2, { left: 500, right: 500, top: 130 });
 		// Where the pieces with the stars are drawn
 		const stars = () => {
 			canvases[0].length = 0;

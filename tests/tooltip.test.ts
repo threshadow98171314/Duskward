@@ -165,4 +165,27 @@ describe('tips under the mouse, or a finger', () => {
 		expect(box().style.left).toBe(window.innerWidth - 50 - 16 - 200 + 'px');
 		expect(box().style.top).toBe(window.innerHeight - 20 - 16 - 50 + 'px');
 	});
+
+	it('keeps clear of a phone’s notch, and of the bar at its foot', () => {
+		const root = document.documentElement.style;
+		[['left', 47], ['right', 47], ['top', 30], ['bottom', 21]].forEach(([side, taken]) => root.setProperty('--safe-' + side, taken + 'px'));
+		Object.defineProperty(box(), 'offsetWidth', { value: 200 });
+		Object.defineProperty(box(), 'offsetHeight', { value: 50 });
+		const at = (x: number, y: number, pointerType: string) => {
+			point(heart, pointerType === 'touch' ? 'pointerdown' : 'pointermove', x, y, pointerType);
+			vi.advanceTimersByTime(Math.max(HOLD_MS, TIP_DELAY_MS));
+			expect(text()).toContain('Health');
+			point(heart, pointerType === 'touch' ? 'pointercancel' : 'pointerleave', x, y, pointerType);
+			vi.advanceTimersByTime(3000);
+			return [parseFloat(box().style.left), parseFloat(box().style.top)];
+		};
+		const { innerWidth: width, innerHeight: height } = window;
+		// A mouse where there would be room, but for what the edges take up
+		expect(at(width - 250, height - 80, 'mouse')).toEqual([width - 250 - 16 - 200, height - 80 - 16 - 50]);
+		// A finger next to the notch, on either side; and near the top, where the tip goes under it
+		expect(at(60, 300, 'touch')).toEqual([51, 300 - 34 - 50]);
+		expect(at(width - 60, 300, 'touch')).toEqual([width - 47 - 4 - 200, 300 - 34 - 50]);
+		expect(at(400, 110, 'touch')).toEqual([300, 110 + 34]);
+		root.cssText = '';
+	});
 });

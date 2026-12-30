@@ -6,8 +6,18 @@
    panels are at the board's sides) or tall (they line up below it), roomy (a record fits
    beside the board) and short (there is little room beside the board). On a phone held
    sideways the body is tall and beside: all but the board is laid out as in a tall
-   window, in a column with the board at its right. Until then, these stand in. */
+   window, in a column with the board at its right; and broad, if there is room for one
+   more button in that. Until then, these stand in.
+
+   A phone's notch, its round corners and the bar at its foot take up some of the window:
+   --safe-left and so on say how much. The page is what is free between them, and every
+   place is measured from its top left corner. Only the land, and what covers the whole
+   window, go on to the window's edges (see src/platform/edges.ts). */
 :root {
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--scale: 1;
 	--zoom: 1;
 	--hud: 1;
@@ -70,6 +80,20 @@ body.night {
 	background-color: #19142b;
 }
 
+/* As large as what the window's edges take up, to notice when that changes */
+.windowEdge {
+	position: fixed;
+	width: var(--safe-left);
+	height: var(--safe-top);
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.windowEdge.end {
+	width: var(--safe-right);
+	height: var(--safe-bottom);
+}
+
 /* Only while the game is made (nodeploy) */
 #test {
 	position: fixed;
@@ -89,15 +113,17 @@ body.night {
 	top: 6px;
 }
 
-/** The game: everything in it is laid out in its own pixels, and shown at --scale **/
+/** The game: everything in it is laid out in its own pixels, and shown at --scale. It
+    covers the whole window, to its very edges, and goes a pixel past them: scaled, it
+    could come out short of the last of the screen's pixels. **/
 
 #gameContainer {
 	position: fixed;
 	z-index: 1;
 	left: 0;
 	top: 0;
-	width: calc(var(--page-width) / var(--scale));
-	height: calc(var(--page-height) / var(--scale));
+	width: calc(100% / var(--scale) + 1px);
+	height: calc(100% / var(--scale) + 1px);
 	overflow: hidden;
 	transform-origin: 0 0;
 	transform: scale(var(--scale));
@@ -108,8 +134,8 @@ body.night {
 
 .gameBoard {
 	position: absolute;
-	left: calc(var(--board-left) / var(--scale));
-	top: calc(var(--board-top) / var(--scale));
+	left: calc((var(--safe-left) + var(--board-left)) / var(--scale));
+	top: calc((var(--safe-top) + var(--board-top)) / var(--scale));
 	box-shadow: 0 0 0 4px rgba(59, 42, 63, 0.22), 0 10px 26px rgba(24, 10, 22, 0.4);
 }
 
@@ -120,8 +146,8 @@ body.night {
    Only this move takes its time: in a game, the land follows the window at once. */
 .panorama {
 	position: absolute;
-	left: calc(var(--board-left) / var(--scale) + 2px);
-	top: calc(var(--board-top) / var(--scale) - 160px);
+	left: calc((var(--safe-left) + var(--board-left)) / var(--scale) + 2px);
+	top: calc((var(--safe-top) + var(--board-top)) / var(--scale) - 160px);
 	width: calc(var(--board-width) / var(--scale) - 4px);
 	height: 0;
 	transition: translate 1200ms ease-in-out;
@@ -144,16 +170,27 @@ body.night {
 	image-rendering: pixelated;
 }
 
-.nightGround {
+/* The dark of night (src/render/darkness.ts) over the land on the far side of a board
+   beside the world, if there is any */
+.farNight {
+	position: absolute;
+	top: 0;
+	height: 160px;
+}
+
+.nightGround,
+.farNight {
 	opacity: 0;
 	transition: opacity 1400ms linear;
 }
 
-.night .nightGround {
+.night .nightGround,
+.night .farNight {
 	opacity: 1;
 }
 
-.bigExplosion .nightGround {
+.bigExplosion .nightGround,
+.bigExplosion .farNight {
 	opacity: 0;
 }
 
@@ -182,7 +219,7 @@ body.night {
 .beside .panorama {
 	left: 0;
 	top: 0;
-	transform: translate(calc(var(--world-left) / var(--scale)), var(--rise)) scale(var(--zoom));
+	transform: translate(calc((var(--safe-left) + var(--world-left)) / var(--scale)), calc(var(--safe-top) / var(--scale) + var(--rise))) scale(var(--zoom));
 }
 
 /* Where the dragon comes down, the world and the board tilt as one, about the middle of
@@ -208,7 +245,7 @@ body.night {
 	width: 0;
 	height: 0;
 	transform-origin: 0 0;
-	transform: translate(var(--board-left), var(--board-top)) scale(var(--scale));
+	transform: translate(calc(var(--safe-left) + var(--board-left)), calc(var(--safe-top) + var(--board-top))) scale(var(--scale));
 	pointer-events: none;
 }
 
@@ -218,8 +255,8 @@ body.night {
 #hud {
 	position: fixed;
 	z-index: 110;
-	left: 0;
-	top: 0;
+	left: var(--safe-left);
+	top: var(--safe-top);
 	width: calc(var(--page-width) / var(--hud));
 	height: calc(var(--page-height) / var(--hud));
 	transform-origin: 0 0;
@@ -239,6 +276,21 @@ body.night {
 #hud textarea {
 	-webkit-user-select: text;
 	user-select: text;
+}
+
+/* What covers the whole window goes on to its very edges, under a clear border as wide as
+   they are: all that is in it keeps to the page */
+#hud > .storyIntro,
+#hud > .pauseScreen,
+#hud > .menuShade {
+	--past-left: calc(var(--safe-left) / var(--hud));
+	--past-right: calc(var(--safe-right) / var(--hud));
+	--past-top: calc(var(--safe-top) / var(--hud));
+	--past-bottom: calc(var(--safe-bottom) / var(--hud));
+	inset: calc(0px - var(--past-top)) calc(0px - var(--past-right)) calc(0px - var(--past-bottom)) calc(0px - var(--past-left));
+	border: solid transparent;
+	border-width: var(--past-top) var(--past-right) var(--past-bottom) var(--past-left);
+	background-origin: border-box;
 }
 
 /** The dock **/
@@ -1370,14 +1422,12 @@ body.tall:not(.titleScreen) .fullscreenButton {
 
 /* A phone held sideways has no height to spare for the browser's own bars: there it is
    in sight all the time, where the column is wide enough for one more button */
-@media (min-aspect-ratio: 215 / 100) {
-	body.beside:not(.titleScreen) .fullscreenButton:not([hidden]) {
-		display: grid;
-	}
+body.broad:not(.titleScreen) .fullscreenButton:not([hidden]) {
+	display: grid;
+}
 
-	.beside:has(.fullscreenButton:not([hidden])) .xpBar {
-		margin-right: 150px;
-	}
+.broad:has(.fullscreenButton:not([hidden])) .xpBar {
+	margin-right: 150px;
 }
 
 .titleScreen .systemButtons {
@@ -1951,8 +2001,8 @@ body:has(.duskChoice:not(.hidden)) .coachRing {
 #loadingScreen {
 	position: fixed;
 	z-index: 100;
-	left: 0;
-	top: 0;
+	left: var(--safe-left);
+	top: var(--safe-top);
 	display: flex;
 	flex-direction: column;
 	align-items: center;

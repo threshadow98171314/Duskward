@@ -133,6 +133,13 @@ describe('fitting a phone held sideways', () => {
 		expect(grown.board).toEqual(usual.board);
 	});
 
+	it('has room for one more button in a column wide enough for it', () => {
+		const broad = sideways.filter(({ at }) => at.broad).map(({ width, height }) => width + 'x' + height);
+		expect(broad).toEqual(['932x430', '812x375', '812x331', '740x304'].flatMap((size) => [size, size]));
+		// Other windows have it in their corner, or in the menu
+		expect([fit(1920, 1080).broad, fit(375, 812, PHONE).broad]).toEqual([false, false]);
+	});
+
 	it('keeps the interface large enough to read', () => {
 		expect(fit(812, 375).hud).toBe(1);
 		expect(fit(667, 375).hud).toBeCloseTo(0.85);

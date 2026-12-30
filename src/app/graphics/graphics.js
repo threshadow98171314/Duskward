@@ -15,6 +15,7 @@ import { TitleScreen } from '../../ui/title.ts';
 import { EndScreen } from '../../ui/ending.ts';
 import { DOCK_HEIGHT, fitTitle, fitWindow, TITLE_HORIZON, WORLD_HEIGHT } from '../../ui/fit.ts';
 import { sharpness } from '../../render/surface.ts';
+import { followEdges, windowEdges } from '../../platform/edges.ts';
 import State from '../gamestate.js';
 import Settings from '../settings.js';
 import { ACHIEVEMENTS } from '../../content/achievements.ts';
@@ -224,7 +225,9 @@ function savedGame(slotInfo) {
 // Fits everything into the window (src/ui/fit.ts): the game as large as it goes, the
 // title, and the interface around them. The style sheets lay it all out from what is
 // written on the page here (see layout.css), and each canvas is made as sharp as the
-// screen shows it. On the title, the land lies lower, and comes up as a game starts.
+// screen shows it. On the title, the land lies lower, and comes up as a game starts. A
+// phone's notch and the bar at its foot take up some of the window: only the land goes on
+// behind them.
 // A window with less room than this beside the board, in the interface's pixels, is short
 var SHORT_BESIDE = 440;
 // How large a cell of the board is on the screen
@@ -233,7 +236,8 @@ var cellOnScreen = 0;
 var landRises = false;
 function layOut() {
 	var root = document.documentElement, body = document.body.classList;
-	var page = { width: root.clientWidth, height: root.clientHeight };
+	var edges = windowEdges(document);
+	var page = { width: root.clientWidth - edges.left - edges.right, height: root.clientHeight - edges.top - edges.bottom };
 	var density = window.devicePixelRatio || 1;
 	var dock = Hud.dockHeight() || DOCK_HEIGHT;
 	var fit = fitWindow(page, BoardGraphics.size(), dock, density);
@@ -264,6 +268,7 @@ function layOut() {
 	body.toggle('wide', fit.wide);
 	body.toggle('tall', !fit.wide);
 	body.toggle('beside', fit.beside);
+	body.toggle('broad', fit.broad);
 	body.toggle('roomy', fit.roomy);
 	body.toggle('short', fit.wide && (page.height - fit.board.top) / fit.hud < SHORT_BESIDE);
 	body.toggle('titleAcross', titleFit.wide);
@@ -274,20 +279,22 @@ function layOut() {
 	var low = body.contains('titleScreen') || landRises;
 	var ground = low ? Math.max(page.height * TITLE_HORIZON, world.ground) : world.ground;
 	WorldGraphics.fit(sharpness(world.scale, density), {
-		left: Math.ceil(world.left / world.scale) + 1,
-		right: Math.ceil((page.width - world.left - world.width) / world.scale) + 1,
-		top: Math.max(0, Math.ceil(ground / world.scale - WORLD_HEIGHT) + 1),
-		below: Math.ceil((page.height - world.ground) / world.scale) + 1
+		left: Math.ceil((edges.left + world.left) / world.scale) + 1,
+		right: Math.ceil((page.width + edges.right - world.left - world.width) / world.scale) + 1,
+		top: Math.max(0, Math.ceil((edges.top + ground) / world.scale - WORLD_HEIGHT) + 1),
+		below: Math.ceil((page.height + edges.bottom - world.ground) / world.scale) + 1
 	}, fit.beside ? Math.round((fit.board.left - world.left - world.width) / world.scale) : Infinity);
 	BoardGraphics.fit(sharpness(fit.scale, density));
 }
 
-// The page changes size with the window, and as the full screen comes and goes
+// The page changes size with the window, and as the full screen comes and goes; and a
+// phone's notch changes sides as it is turned
 var listeningToResize = false;
 function followWindow() {
 	if(!listeningToResize) {
 		listeningToResize = true;
 		window.addEventListener('resize', layOut);
+		followEdges(document, layOut);
 	}
 }
 

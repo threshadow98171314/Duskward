@@ -72,6 +72,8 @@ export default defineConfig({
 	test: {
 		environment: 'jsdom',
 		include: ['tests/**/*.test.ts'],
+		// Otherwise a style sheet is empty to a test that reads it
+		css: { include: [/\.css\?raw$/] },
 		// The first test to load the game transforms every module
 		testTimeout: 30_000,
 	},

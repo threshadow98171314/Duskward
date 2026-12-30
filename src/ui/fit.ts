@@ -6,6 +6,10 @@
 // be larger. Height left over goes to the sky. The land runs on to the edges of the
 // window behind it all (src/render/sky.ts, src/render/ground.ts).
 //
+// What a phone's notch and the bar at its foot take up at the edges is not counted here:
+// the window is what is free between them, and every place is measured from its top left
+// corner (src/platform/edges.ts). Only the land goes on behind them.
+//
 // A phone held sideways has too little height for all of that. There the board is at the
 // right, as tall as the window, and the rest keeps its order in a column beside it: the
 // story's boxes, the world, then the dock. The world is then as large as the column
@@ -48,6 +52,8 @@ const NARROW = 360;
 // keeps this much for the card of the next building; all in the interface's pixels.
 const LOW = 360;
 const CARD_ROOM = 63;
+// The column's last row has room for the full-screen button too once it is this wide
+const BROAD = 410;
 // ... unless that would leave the world smaller than this
 const WORLD_LEAST = 0.5;
 // The world goes from one side of the board to the other, within its border
@@ -73,8 +79,10 @@ export interface Fit {
 	// Where the world is, down to the ground the village stands on, and how large it is
 	// shown: right on top of the board and as large as that, unless the board is beside it
 	world: { left: number; ground: number; width: number; scale: number };
-	// How much of the window, from its left, all but the board has
+	// How much of the window, from its left, all but the board has; and, with the board
+	// beside it, whether there is room for one more button there
 	column: number;
+	broad: boolean;
 	// How wide the panels at the board's sides are, and whether a record can open
 	// beside the board without covering it
 	panel: number;
@@ -133,7 +141,7 @@ export function fitWindow(page: Size, board: Size, dock = DOCK_HEIGHT, density =
 		wide, beside: false, scale, hud,
 		board: { left, top, width, height },
 		world: { left: left + BORDER * scale, ground: top, width: width - 2 * BORDER * scale, scale },
-		column: page.width,
+		column: page.width, broad: false,
 		panel: Math.min(PANEL_WIDTH, Math.max(0, Math.floor(side - 2 * PANEL_GAP))),
 		roomy: wide && side >= ROOM_BESIDE + 2 * PANEL_GAP,
 	};
@@ -158,7 +166,7 @@ function fitBeside(page: Size, board: Size, scale: number, dock: number, density
 		wide: false, beside: true, scale, hud,
 		board: { left, top: snap((page.height - height) / 2, density), width, height },
 		world: { left: left - (across + aside) * world, ground, width: across * world, scale: world },
-		column, panel: 0, roomy: false,
+		column, broad: column / hud >= BROAD, panel: 0, roomy: false,
 	};
 }
 

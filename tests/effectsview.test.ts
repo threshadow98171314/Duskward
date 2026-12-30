@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SPRITES } from '../src/content/sprites.ts';
-import { DarknessView } from '../src/render/darkness.ts';
+import { DarknessView, NIGHT_SHADE } from '../src/render/darkness.ts';
 import { EffectsView } from '../src/render/effects.ts';
 import { fakeCanvases } from './canvases.ts';
 
@@ -176,6 +176,18 @@ describe('the dark of night', () => {
 		// Half as sharp as the game: a pixel for every two
 		view.fit(1, 7);
 		expect([canvas.width, canvas.style.marginLeft, canvas.style.width]).toEqual([246, '-2px', '492px']);
+	});
+
+	it('is as dark on the page, where the canvas does not go', () => {
+		const canvases = fakeCanvases();
+		const view = new DarknessView(document.createElement('canvas'), { width: 484, height: 110 }, () => 0);
+		view.setNight(true, false);
+		view.draw();
+		const shade = canvases[0].map(([, value]) => value as { stops?: [number, string][] }).find((value) => value?.stops)?.stops;
+		expect(shade).toHaveLength(2);
+		const [[from, clear], [to, dark]] = shade ?? [];
+		expect(NIGHT_SHADE).toBe(`linear-gradient(${clear} ${from * 100}%, ${dark})`);
+		expect(to).toBe(1);
 	});
 
 	it('is there at once in a game loaded at night, and catches up with the page before each frame', () => {

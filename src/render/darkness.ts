@@ -9,8 +9,12 @@ import { Surface } from './surface.ts';
 
 const NIGHT_FADE_MS = 1400;
 // Deepest at the ground, and none above this share of the world's height
+const DARK = '8, 5, 18';
 const DARKNESS = 0.62;
 const DARK_FROM = 0.25;
+// The same dark as a background for the page: for land that the canvas does not go over,
+// where no light reaches
+export const NIGHT_SHADE = `linear-gradient(rgba(${DARK}, 0) ${DARK_FROM * 100}%, rgba(${DARK}, ${DARKNESS}))`;
 // How far lights reach into it
 const LANTERN_REACH = 72;
 const WINDOW_REACH = 26;
@@ -106,8 +110,8 @@ export class DarknessView {
 		}
 		const { left, width } = this.surface.shown(), height = this.size.height;
 		const shade = pen.createLinearGradient(0, 0, 0, height);
-		shade.addColorStop(DARK_FROM, 'rgba(8, 5, 18, 0)');
-		shade.addColorStop(1, `rgba(8, 5, 18, ${DARKNESS * night})`);
+		shade.addColorStop(DARK_FROM, `rgba(${DARK}, 0)`);
+		shade.addColorStop(1, `rgba(${DARK}, ${DARKNESS * night})`);
 		pen.fillStyle = shade;
 		pen.fillRect(left, 0, width, height);
 		const lights = this.lights(now);

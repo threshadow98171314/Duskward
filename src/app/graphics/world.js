@@ -6,7 +6,7 @@ import { SkyView } from '../../render/sky.ts';
 import { GroundView } from '../../render/ground.ts';
 import { VillageView } from '../../render/village.ts';
 import { ActorsView } from '../../render/actors.ts';
-import { DarknessView } from '../../render/darkness.ts';
+import { DarknessView, NIGHT_SHADE } from '../../render/darkness.ts';
 import { element, settle } from '../../ui/dom.ts';
 
 // The world above the board, drawn on canvases: the sky behind everything else
@@ -24,6 +24,7 @@ var ACTORS_TOP = 100;
 
 var _el = null;
 var land = null;
+var farNight = null;
 var ground = null;
 var sky = null;
 var village = null;
@@ -55,7 +56,9 @@ function makeLand() {
 		return;
 	}
 	var day = element('canvas', 'ground dayGround'), night = element('canvas', 'ground nightGround');
-	land = element('div', 'panorama', day, night);
+	farNight = element('div', 'farNight');
+	farNight.style.backgroundImage = NIGHT_SHADE;
+	land = element('div', 'panorama', day, night, farNight);
 	document.getElementById('gameContainer').prepend(land);
 	ground = new GroundView(day, night);
 }
@@ -211,11 +214,14 @@ export default {
 	// Makes the canvases as sharp as the screen shows them, and the land as large as the
 	// window: land says how far it goes on past the world, to its left and right, above it
 	// and below the ground. What goes on in the world goes as far, but for the board: that
-	// may be this far to its right. A canvas that changes is blank until it is drawn again.
+	// may be this far to its right, and then night falls behind it, on what land there is on
+	// its other side. A canvas that changes is blank until it is drawn again.
 	fit: function(ratio, land, board) {
 		el();
 		var middle = village.size.width / 2;
 		var left = land.left, right = Math.min(land.right, board), top = land.top;
+		farNight.style.left = village.size.width + right + 'px';
+		farNight.style.width = land.right - right + 'px';
 		sky.fit(ratio, { left: left, right: land.right, top: top });
 		ground.fit({ left: middle + left, right: middle + land.right, down: land.below });
 		village.fit(ratio);

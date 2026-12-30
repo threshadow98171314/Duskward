@@ -8,6 +8,7 @@
 // holding still on something, and then letting go of it does nothing else. The tip
 // stands clear of the finger, and stays a while after it has gone.
 
+import { windowEdges } from '../platform/edges.ts';
 import { element } from './dom.ts';
 
 // A tip: a heading, and a few lines under it
@@ -34,7 +35,7 @@ const SLIP = 10;
 // How long the tip stays once the finger has gone
 const STAY_MS = 2000;
 // The box keeps this far below and to the right of the mouse, or over the finger, and
-// inside the window
+// inside the window and clear of a phone's notch
 const OFFSET = 16;
 const FINGER = 34;
 const MARGIN = 4;
@@ -223,24 +224,30 @@ export class Tooltips {
 	// Below and to the right of the mouse, flipped to the other side near the edges; over
 	// a finger, or under it near the top
 	private place(): void {
-		const view = this.root.ownerDocument.defaultView;
+		const page = this.root.ownerDocument, view = page.defaultView;
 		const width = this.box.offsetWidth, height = this.box.offsetHeight;
+		const edges = windowEdges(page);
+		const least = { left: edges.left + MARGIN, top: edges.top + MARGIN };
+		const most = {
+			left: (view?.innerWidth ?? Infinity) - edges.right - MARGIN - width,
+			top: (view?.innerHeight ?? Infinity) - edges.bottom - MARGIN - height,
+		};
 		let left = this.last.x + OFFSET, top = this.last.y + OFFSET;
 		if (this.byFinger) {
-			left = Math.min(this.last.x - width / 2, (view?.innerWidth ?? Infinity) - width - MARGIN);
+			left = Math.min(this.last.x - width / 2, most.left);
 			top = this.last.y - FINGER - height;
-			if (top < MARGIN) {
+			if (top < least.top) {
 				top = this.last.y + FINGER;
 			}
 		} else {
-			if (view !== null && left + width + MARGIN > view.innerWidth) {
+			if (left > most.left) {
 				left = this.last.x - OFFSET - width;
 			}
-			if (view !== null && top + height + MARGIN > view.innerHeight) {
+			if (top > most.top) {
 				top = this.last.y - OFFSET - height;
 			}
 		}
-		this.box.style.left = Math.max(MARGIN, left) + 'px';
-		this.box.style.top = Math.max(MARGIN, top) + 'px';
+		this.box.style.left = Math.max(least.left, left) + 'px';
+		this.box.style.top = Math.max(least.top, top) + 'px';
 	}
 }
